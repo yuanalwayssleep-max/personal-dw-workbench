@@ -1,0 +1,1 @@
+{"name": "gushi2.txt", "age": 18}

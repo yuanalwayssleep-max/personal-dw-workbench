@@ -31,3 +31,6 @@ build/
 # Coverage / test cache
 .coverage
 .pytest_cache/
+
+# Local AI chat history
+backend/tests/resource/session/
