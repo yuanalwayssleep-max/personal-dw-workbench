@@ -1,36 +1,47 @@
 from __future__ import annotations
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import inspect, text
+import sys
+from pathlib import Path
 
-from app.core.database import Base, engine
-from app.models.company import Company
-from app.models.environment import CapabilityProfile, EnvironmentEntrypoint, WorkspaceEnvironment
-from app.models.history import EntityChangeLog
-from app.models.incident import IncidentCard, IncidentLink, TraceStep
-from app.models.knowledge import BusinessGlossary, GlossaryProjectLink, KnowledgeNote, KnowledgeStandard, MetricDefinition, MetricProjectLink, StandardProjectLink
-from app.models.project import ProjectEnvironmentLink, WorkspaceProject
-from app.models.sql_asset import QueryRunRecord, SqlAsset, SqlSnapshot
-from app.models.warehouse_model import WarehouseModel, WarehouseModelProjectLink
-from app.routers import company, dashboard, environment, incident, knowledge, project, search, sql_workspace, warehouse_model
+# 直接运行 app/main.py 时将 backend 加入导入路径，避免找不到 app 包。
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+
+from app.core.lifespan import lifespan
+from app.routers.auth import router as auth_router, require_user
+from app.routers import code_repo, company, dashboard, data_qa, environment, incident, knowledge, project, requirement, scheduled_task, search, sql_workspace, warehouse_model
 
 
 def create_app() -> FastAPI:
-    _ = (
-        Company, WorkspaceProject, ProjectEnvironmentLink, WorkspaceEnvironment, EnvironmentEntrypoint, CapabilityProfile,
-        SqlAsset, SqlSnapshot, QueryRunRecord, IncidentCard, TraceStep, IncidentLink, KnowledgeNote, KnowledgeStandard,
-        StandardProjectLink, BusinessGlossary, GlossaryProjectLink, MetricDefinition, MetricProjectLink, EntityChangeLog,
-        WarehouseModel, WarehouseModelProjectLink,
-    )
-    Base.metadata.create_all(bind=engine)
-    _run_startup_migrations()
-
     app = FastAPI(
         title="Personal DW Workbench API",
         version="0.1.0",
         description="MVP backend for the personal data warehouse workbench.",
+        lifespan=lifespan,
     )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # 默认 422 会包含原始输入；密码不能在响应中回显。
+        errors = [{"type": error["type"], "loc": error["loc"], "msg": error["msg"]} for error in exc.errors()]
+        status_code = 400 if request.url.path.startswith('/api/v1/code-repo') else 422
+        return JSONResponse(status_code=status_code, content={"detail": errors})
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+        # 并发提交可能同时通过业务校验，最终由 PostgreSQL 约束判断冲突。
+        code = getattr(exc.orig, "pgcode", None)
+        if code == "23505":
+            return JSONResponse(status_code=409, content={"detail": "记录已存在，请检查名称、编码或编号"})
+        if code == "23503":
+            return JSONResponse(status_code=409, content={"detail": "关联记录不存在或仍被引用"})
+        raise exc
 
     app.add_middleware(
         CORSMiddleware,
@@ -40,15 +51,13 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(company.router, prefix="/api/v1")
-    app.include_router(project.router, prefix="/api/v1")
-    app.include_router(environment.router, prefix="/api/v1")
-    app.include_router(sql_workspace.router, prefix="/api/v1")
-    app.include_router(incident.router, prefix="/api/v1")
-    app.include_router(knowledge.router, prefix="/api/v1")
-    app.include_router(warehouse_model.router, prefix="/api/v1")
-    app.include_router(dashboard.router, prefix="/api/v1")
-    app.include_router(search.router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
+    # 保留需求文档的/api路径，同时提供项目统一的/api/v1入口。
+    for prefix in ('/api', '/api/v1'):
+        app.include_router(scheduled_task.router, prefix=prefix, dependencies=[Depends(require_user)])
+    for module in (company, project, environment, sql_workspace, incident, knowledge,
+                   warehouse_model, dashboard, data_qa, search, requirement, code_repo):
+        app.include_router(module.router, prefix="/api/v1", dependencies=[Depends(require_user)])
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -57,24 +66,10 @@ def create_app() -> FastAPI:
     return app
 
 
-def _run_startup_migrations() -> None:
-    inspector = inspect(engine)
-    if "warehouse_model" not in inspector.get_table_names():
-        return
-
-    existing_columns = {column["name"] for column in inspector.get_columns("warehouse_model")}
-    missing_columns = {
-        "model_database_name": "ALTER TABLE warehouse_model ADD COLUMN model_database_name VARCHAR(128)",
-        "model_table_name": "ALTER TABLE warehouse_model ADD COLUMN model_table_name VARCHAR(128)",
-        "model_business_domain": "ALTER TABLE warehouse_model ADD COLUMN model_business_domain VARCHAR(64)",
-        "model_data_domain": "ALTER TABLE warehouse_model ADD COLUMN model_data_domain VARCHAR(64)",
-        "model_layer": "ALTER TABLE warehouse_model ADD COLUMN model_layer VARCHAR(64)",
-    }
-
-    with engine.begin() as connection:
-        for column_name, ddl in missing_columns.items():
-            if column_name not in existing_columns:
-                connection.execute(text(ddl))
-
-
 app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)

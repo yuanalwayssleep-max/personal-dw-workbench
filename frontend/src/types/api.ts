@@ -221,21 +221,6 @@ export interface WarehouseModel {
   updated_at: string;
 }
 
-export interface ModelSqlDraft {
-  id: number;
-  model_id: number;
-  environment_id: number | null;
-  title: string;
-  sql_type: string;
-  version_no: string;
-  description: string | null;
-  content: string;
-  status: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface ApiResponse<T> {
   code: number;
   message: string;

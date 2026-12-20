@@ -10,11 +10,13 @@ from app.models.sql_asset import QueryRunRecord, SqlAsset, SqlSnapshot
 
 class SqlAssetRepository:
     def list(self, db: Session) -> list[SqlAsset]:
-        stmt = select(SqlAsset).order_by(SqlAsset.updated_at.desc())
+        stmt = select(SqlAsset).order_by(SqlAsset.updated_at.desc(), SqlAsset.id.desc())
         return list(db.scalars(stmt).all())
 
-    def get(self, db: Session, sql_asset_id: int) -> Optional[SqlAsset]:
+    def get(self, db: Session, sql_asset_id: int, *, lock: bool = False) -> Optional[SqlAsset]:
         stmt = select(SqlAsset).where(SqlAsset.id == sql_asset_id)
+        if lock:
+            stmt = stmt.with_for_update().execution_options(populate_existing=True)
         return db.scalar(stmt)
 
     def create(self, db: Session, sql_asset: SqlAsset) -> SqlAsset:
@@ -36,6 +38,8 @@ class SqlAssetRepository:
         return snapshot
 
     def next_snapshot_version(self, db: Session, sql_asset_id: int) -> int:
+        # 串行分配同一父记录下的编号，避免并发写入时重复。
+        db.execute(select(SqlAsset.id).where(SqlAsset.id == sql_asset_id).with_for_update())
         stmt = select(func.max(SqlSnapshot.version_no)).where(SqlSnapshot.sql_asset_id == sql_asset_id)
         current = db.scalar(stmt)
         return 1 if current is None else current + 1

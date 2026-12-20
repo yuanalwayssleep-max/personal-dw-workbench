@@ -19,12 +19,12 @@ class CompanyRepository:
 
     def create(self, db: Session, company: Company) -> Company:
         db.add(company)
-        db.commit()
+        db.flush()
         db.refresh(company)
         return company
 
     def update(self, db: Session, company: Company) -> Company:
         db.add(company)
-        db.commit()
+        db.flush()
         db.refresh(company)
         return company

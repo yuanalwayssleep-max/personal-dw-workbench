@@ -27,13 +27,13 @@ class MetricDefinitionRepository:
 
     def create(self, db: Session, metric: MetricDefinition) -> MetricDefinition:
         db.add(metric)
-        db.commit()
+        db.flush()
         db.refresh(metric)
         return metric
 
     def update(self, db: Session, metric: MetricDefinition) -> MetricDefinition:
         db.add(metric)
-        db.commit()
+        db.flush()
         db.refresh(metric)
         return metric
 
@@ -41,4 +41,4 @@ class MetricDefinitionRepository:
         db.query(MetricProjectLink).filter(MetricProjectLink.metric_id == metric_id).delete()
         if project_ids:
             db.add_all([MetricProjectLink(metric_id=metric_id, project_id=project_id) for project_id in sorted(set(project_ids))])
-        db.commit()
+        db.flush()

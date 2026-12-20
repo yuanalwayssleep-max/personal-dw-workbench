@@ -7,16 +7,15 @@ from sqlalchemy.orm import Session
 
 from app.models.project import WorkspaceProject
 from app.models.warehouse_model import WarehouseModel
-from app.repositories.company_repo import CompanyRepository
 from app.repositories.warehouse_model_repo import WarehouseModelRepository
 from app.schemas.warehouse_model import WarehouseModelCreate, WarehouseModelRead, WarehouseModelUpdate
+from app.services.company_scope import require_company_id, validate_projects
 from app.services.history_service import HistoryService, format_history_description
 
 
 class WarehouseModelService:
     def __init__(self) -> None:
         self.repo = WarehouseModelRepository()
-        self.company_repo = CompanyRepository()
         self.history_service = HistoryService()
 
     def list_models(self, db: Session) -> list[WarehouseModelRead]:
@@ -31,24 +30,22 @@ class WarehouseModelService:
     def create_model(self, db: Session, payload: WarehouseModelCreate) -> WarehouseModelRead:
         if self.repo.get(db, payload.id) is not None:
             raise HTTPException(status_code=400, detail="模型标识已存在")
-        self._validate_company(db, payload.company_name)
-        self._validate_model_payload(db, payload.company_name, payload.project_ids, payload.model_code)
+        company_id = require_company_id(db, payload.company_name)
+        self._validate_model_payload(db, company_id, payload.project_ids, payload.model_code)
 
         model = WarehouseModel(
             id=payload.id,
-            company_name=payload.company_name.strip(),
+            company_id=company_id,
             model_code=payload.model_code.strip(),
             model_name=payload.model_name.strip(),
             model_database_name=payload.model_database_name.strip(),
             model_table_name=payload.model_table_name.strip(),
             model_business_domain=payload.model_business_domain.strip(),
             model_data_domain=payload.model_data_domain.strip(),
-            model_layer=payload.model_layer.strip(),
             layer=payload.layer.strip(),
             subject_domain=payload.subject_domain.strip(),
             model_type=payload.model_type.strip(),
             storage_type=payload.storage_type.strip(),
-            table_name=payload.table_name.strip(),
             table_description=payload.table_description.strip(),
             partition_field=(payload.partition_field or "").strip() or None,
             owner=payload.owner.strip() or "当前用户",
@@ -81,22 +78,20 @@ class WarehouseModelService:
         if model is None:
             raise HTTPException(status_code=404, detail="模型不存在")
 
-        self._validate_company(db, payload.company_name)
-        self._validate_model_payload(db, payload.company_name, payload.project_ids, payload.model_code, exclude_id=model_id)
+        company_id = require_company_id(db, payload.company_name)
+        self._validate_model_payload(db, company_id, payload.project_ids, payload.model_code, exclude_id=model_id)
 
-        model.company_name = payload.company_name.strip()
+        model.company_id = company_id
         model.model_code = payload.model_code.strip()
         model.model_name = payload.model_name.strip()
         model.model_database_name = payload.model_database_name.strip()
         model.model_table_name = payload.model_table_name.strip()
         model.model_business_domain = payload.model_business_domain.strip()
         model.model_data_domain = payload.model_data_domain.strip()
-        model.model_layer = payload.model_layer.strip()
         model.layer = payload.layer.strip()
         model.subject_domain = payload.subject_domain.strip()
         model.model_type = payload.model_type.strip()
         model.storage_type = payload.storage_type.strip()
-        model.table_name = payload.table_name.strip()
         model.table_description = payload.table_description.strip()
         model.partition_field = (payload.partition_field or "").strip() or None
         model.owner = payload.owner.strip() or "当前用户"
@@ -148,17 +143,10 @@ class WarehouseModelService:
     def list_history(self, db: Session, model_id: int):
         return self.history_service.list(db, entity_type="warehouse_model", entity_key=str(model_id))
 
-    def _validate_company(self, db: Session, company_name: str) -> None:
-        normalized = company_name.strip()
-        if not normalized:
-            raise HTTPException(status_code=400, detail="所属公司不能为空")
-        if self.company_repo.get_by_name(db, normalized) is None:
-            raise HTTPException(status_code=400, detail="所属公司不存在")
-
     def _validate_model_payload(
         self,
         db: Session,
-        company_name: str,
+        company_id: int,
         project_ids: list[str],
         model_code: str,
         exclude_id: int | None = None,
@@ -172,11 +160,7 @@ class WarehouseModelService:
         if not project_ids:
             raise HTTPException(status_code=400, detail="至少选择一个所属项目")
 
-        projects = list(db.query(WorkspaceProject).filter(WorkspaceProject.id.in_(project_ids)).all())
-        if len(projects) != len(set(project_ids)):
-            raise HTTPException(status_code=400, detail="所属项目不存在")
-        if any(project.company_name != company_name.strip() for project in projects):
-            raise HTTPException(status_code=400, detail="所属项目与公司不一致")
+        validate_projects(db, company_id, project_ids)
 
     def _to_read(self, db: Session, model: WarehouseModel) -> WarehouseModelRead:
         project_ids = [link.project_id for link in model.project_links]
@@ -197,16 +181,16 @@ class WarehouseModelService:
             project_names=project_names,
             model_code=model.model_code,
             model_name=model.model_name,
-            model_database_name=model.model_database_name or self._split_table_name(model.table_name)[0],
-            model_table_name=model.model_table_name or self._split_table_name(model.table_name)[1],
+            model_database_name=model.model_database_name,
+            model_table_name=model.model_table_name,
             model_business_domain=model.model_business_domain or model.subject_domain,
             model_data_domain=model.model_data_domain or model.layer,
-            model_layer=model.model_layer or model.model_type,
+            model_layer=model.model_type,
             layer=model.layer,
             subject_domain=model.subject_domain,
             model_type=model.model_type,
             storage_type=model.storage_type,
-            table_name=model.table_name,
+            table_name=".".join(filter(None, (model.model_database_name, model.model_table_name))),
             table_description=model.table_description,
             partition_field=model.partition_field,
             owner=model.owner,
@@ -228,9 +212,3 @@ class WarehouseModelService:
         if not tags_text:
             return []
         return [item.strip() for item in tags_text.split("、") if item.strip()]
-
-    def _split_table_name(self, table_name: str) -> tuple[str, str]:
-        if "." in table_name:
-            database_name, model_table_name = table_name.split(".", 1)
-            return database_name, model_table_name
-        return "", table_name

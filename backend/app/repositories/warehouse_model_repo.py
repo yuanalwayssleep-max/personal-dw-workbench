@@ -31,13 +31,13 @@ class WarehouseModelRepository:
 
     def create(self, db: Session, model: WarehouseModel) -> WarehouseModel:
         db.add(model)
-        db.commit()
+        db.flush()
         db.refresh(model)
         return model
 
     def update(self, db: Session, model: WarehouseModel) -> WarehouseModel:
         db.add(model)
-        db.commit()
+        db.flush()
         db.refresh(model)
         return model
 
@@ -45,4 +45,4 @@ class WarehouseModelRepository:
         db.execute(delete(WarehouseModelProjectLink).where(WarehouseModelProjectLink.model_id == model_id))
         for project_id in sorted(set(project_ids)):
             db.add(WarehouseModelProjectLink(model_id=model_id, project_id=project_id))
-        db.commit()
+        db.flush()

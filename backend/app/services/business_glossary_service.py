@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.models.knowledge import BusinessGlossary
 from app.repositories.business_glossary_repo import BusinessGlossaryRepository
-from app.repositories.company_repo import CompanyRepository
 from app.repositories.project_repo import ProjectRepository
+from app.services.company_scope import knowledge_company_id
 from app.services.history_service import HistoryService, format_history_description
 from app.schemas.business_glossary import (
     BusinessGlossaryCreate,
@@ -20,7 +20,6 @@ from app.schemas.business_glossary import (
 class BusinessGlossaryService:
     def __init__(self) -> None:
         self.repo = BusinessGlossaryRepository()
-        self.company_repo = CompanyRepository()
         self.history_service = HistoryService()
         self.project_repo = ProjectRepository()
 
@@ -34,13 +33,12 @@ class BusinessGlossaryService:
         return self._to_read(glossary, db)
 
     def create_glossary(self, db: Session, payload: BusinessGlossaryCreate) -> BusinessGlossaryRead:
-        company_name = self._normalize_company_name(payload.company_name)
-        self._validate_company_and_projects(db, company_name, payload.project_ids)
-        self._validate_duplicate(db, payload.glossary_name, company_name)
+        company_id = knowledge_company_id(db, payload.company_name, payload.project_ids)
+        self._validate_duplicate(db, payload.glossary_name, company_id)
         glossary = BusinessGlossary(
             glossary_name=payload.glossary_name.strip(),
             business_domain=payload.business_domain.strip(),
-            company_name=company_name,
+            company_id=company_id,
             definition=payload.definition.strip(),
             statistical_scope=(payload.statistical_scope or "").strip() or None,
             data_source=(payload.data_source or "").strip() or None,
@@ -66,12 +64,11 @@ class BusinessGlossaryService:
         glossary = self.repo.get(db, glossary_id)
         if glossary is None:
             raise HTTPException(status_code=404, detail="业务口径不存在")
-        company_name = self._normalize_company_name(payload.company_name)
-        self._validate_company_and_projects(db, company_name, payload.project_ids)
-        self._validate_duplicate(db, payload.glossary_name, company_name, exclude_id=glossary_id)
+        company_id = knowledge_company_id(db, payload.company_name, payload.project_ids)
+        self._validate_duplicate(db, payload.glossary_name, company_id, exclude_id=glossary_id)
         glossary.glossary_name = payload.glossary_name.strip()
         glossary.business_domain = payload.business_domain.strip()
-        glossary.company_name = company_name
+        glossary.company_id = company_id
         glossary.definition = payload.definition.strip()
         glossary.statistical_scope = (payload.statistical_scope or "").strip() or None
         glossary.data_source = (payload.data_source or "").strip() or None
@@ -108,30 +105,14 @@ class BusinessGlossaryService:
         db.delete(glossary)
         db.commit()
 
-    def _normalize_company_name(self, company_name: str | None) -> str | None:
-        return (company_name or "").strip() or None
-
-    def _validate_company_and_projects(self, db: Session, company_name: str | None, project_ids: list[str]) -> None:
-        if company_name and self.company_repo.get_by_name(db, company_name) is None:
-            raise HTTPException(status_code=400, detail="所属公司不存在")
-        if not project_ids:
-            return
-        if not company_name:
-            raise HTTPException(status_code=400, detail="选择项目时必须先选择所属公司")
-        projects = [self.project_repo.get(db, project_id) for project_id in sorted(set(project_ids))]
-        if any(project is None for project in projects):
-            raise HTTPException(status_code=400, detail="适用项目不存在")
-        if any(project.company_name != company_name for project in projects if project is not None):
-            raise HTTPException(status_code=400, detail="适用项目与所属公司不一致")
-
-    def _validate_duplicate(self, db: Session, glossary_name: str, company_name: str | None, exclude_id: int | None = None) -> None:
+    def _validate_duplicate(self, db: Session, glossary_name: str, company_id: int | None, exclude_id: int | None = None) -> None:
         normalized_name = glossary_name.strip()
         if not normalized_name:
             raise HTTPException(status_code=400, detail="口径名称不能为空")
         for item in self.repo.list(db):
             if exclude_id is not None and item.id == exclude_id:
                 continue
-            if item.glossary_name == normalized_name and item.company_name == company_name:
+            if item.glossary_name == normalized_name and item.company_id == company_id:
                 raise HTTPException(status_code=400, detail="同范围下口径名称已存在")
 
     def _to_read(self, glossary: BusinessGlossary, db: Session) -> BusinessGlossaryRead:

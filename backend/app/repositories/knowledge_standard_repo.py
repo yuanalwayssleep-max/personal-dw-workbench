@@ -27,13 +27,13 @@ class KnowledgeStandardRepository:
 
     def create(self, db: Session, standard: KnowledgeStandard) -> KnowledgeStandard:
         db.add(standard)
-        db.commit()
+        db.flush()
         db.refresh(standard)
         return standard
 
     def update(self, db: Session, standard: KnowledgeStandard) -> KnowledgeStandard:
         db.add(standard)
-        db.commit()
+        db.flush()
         db.refresh(standard)
         return standard
 
@@ -43,4 +43,4 @@ class KnowledgeStandardRepository:
             db.add_all(
                 [StandardProjectLink(standard_id=standard_id, project_id=project_id) for project_id in sorted(set(project_ids))]
             )
-        db.commit()
+        db.flush()

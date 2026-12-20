@@ -27,13 +27,13 @@ class BusinessGlossaryRepository:
 
     def create(self, db: Session, glossary: BusinessGlossary) -> BusinessGlossary:
         db.add(glossary)
-        db.commit()
+        db.flush()
         db.refresh(glossary)
         return glossary
 
     def update(self, db: Session, glossary: BusinessGlossary) -> BusinessGlossary:
         db.add(glossary)
-        db.commit()
+        db.flush()
         db.refresh(glossary)
         return glossary
 
@@ -43,4 +43,4 @@ class BusinessGlossaryRepository:
             db.add_all(
                 [GlossaryProjectLink(glossary_id=glossary_id, project_id=project_id) for project_id in sorted(set(project_ids))]
             )
-        db.commit()
+        db.flush()

@@ -6,9 +6,9 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.knowledge import MetricDefinition
-from app.repositories.company_repo import CompanyRepository
 from app.repositories.metric_definition_repo import MetricDefinitionRepository
 from app.repositories.project_repo import ProjectRepository
+from app.services.company_scope import knowledge_company_id
 from app.services.history_service import HistoryService, format_history_description
 from app.schemas.metric_definition import MetricDefinitionCreate, MetricDefinitionRead, MetricDefinitionUpdate
 
@@ -16,7 +16,6 @@ from app.schemas.metric_definition import MetricDefinitionCreate, MetricDefiniti
 class MetricDefinitionService:
     def __init__(self) -> None:
         self.repo = MetricDefinitionRepository()
-        self.company_repo = CompanyRepository()
         self.history_service = HistoryService()
         self.project_repo = ProjectRepository()
 
@@ -30,16 +29,15 @@ class MetricDefinitionService:
         return self._to_read(metric, db)
 
     def create_metric(self, db: Session, payload: MetricDefinitionCreate) -> MetricDefinitionRead:
-        company_name = self._normalize_company_name(payload.company_name)
-        self._validate_company_and_projects(db, company_name, payload.project_ids)
-        self._validate_duplicate(db, payload.metric_name, payload.metric_code, company_name)
+        company_id = knowledge_company_id(db, payload.company_name, payload.project_ids)
+        self._validate_duplicate(db, payload.metric_name, payload.metric_code, company_id)
         metric = MetricDefinition(
             metric_name=payload.metric_name.strip(),
             metric_code=payload.metric_code.strip(),
             field_type=payload.field_type.strip(),
             business_domain=payload.business_domain.strip(),
             metric_category=payload.metric_category.strip(),
-            company_name=company_name,
+            company_id=company_id,
             definition=payload.definition.strip(),
             calculation_rule=payload.calculation_rule.strip(),
             time_granularity=payload.time_granularity.strip(),
@@ -66,15 +64,14 @@ class MetricDefinitionService:
         metric = self.repo.get(db, metric_id)
         if metric is None:
             raise HTTPException(status_code=404, detail="指标定义不存在")
-        company_name = self._normalize_company_name(payload.company_name)
-        self._validate_company_and_projects(db, company_name, payload.project_ids)
-        self._validate_duplicate(db, payload.metric_name, payload.metric_code, company_name, exclude_id=metric_id)
+        company_id = knowledge_company_id(db, payload.company_name, payload.project_ids)
+        self._validate_duplicate(db, payload.metric_name, payload.metric_code, company_id, exclude_id=metric_id)
         metric.metric_name = payload.metric_name.strip()
         metric.metric_code = payload.metric_code.strip()
         metric.field_type = payload.field_type.strip()
         metric.business_domain = payload.business_domain.strip()
         metric.metric_category = payload.metric_category.strip()
-        metric.company_name = company_name
+        metric.company_id = company_id
         metric.definition = payload.definition.strip()
         metric.calculation_rule = payload.calculation_rule.strip()
         metric.time_granularity = payload.time_granularity.strip()
@@ -112,23 +109,7 @@ class MetricDefinitionService:
         db.delete(metric)
         db.commit()
 
-    def _normalize_company_name(self, company_name: str | None) -> str | None:
-        return (company_name or "").strip() or None
-
-    def _validate_company_and_projects(self, db: Session, company_name: str | None, project_ids: list[str]) -> None:
-        if company_name and self.company_repo.get_by_name(db, company_name) is None:
-            raise HTTPException(status_code=400, detail="所属公司不存在")
-        if not project_ids:
-            return
-        if not company_name:
-            raise HTTPException(status_code=400, detail="选择项目时必须先选择所属公司")
-        projects = [self.project_repo.get(db, project_id) for project_id in sorted(set(project_ids))]
-        if any(project is None for project in projects):
-            raise HTTPException(status_code=400, detail="适用项目不存在")
-        if any(project.company_name != company_name for project in projects if project is not None):
-            raise HTTPException(status_code=400, detail="适用项目与所属公司不一致")
-
-    def _validate_duplicate(self, db: Session, metric_name: str, metric_code: str, company_name: str | None, exclude_id: int | None = None) -> None:
+    def _validate_duplicate(self, db: Session, metric_name: str, metric_code: str, company_id: int | None, exclude_id: int | None = None) -> None:
         normalized_name = metric_name.strip()
         normalized_code = metric_code.strip()
         if not normalized_name:
@@ -138,9 +119,9 @@ class MetricDefinitionService:
         for item in self.repo.list(db):
             if exclude_id is not None and item.id == exclude_id:
                 continue
-            if item.metric_code == normalized_code:
+            if item.metric_code == normalized_code and item.company_id == company_id:
                 raise HTTPException(status_code=400, detail="指标编码已存在")
-            if item.metric_name == normalized_name and item.company_name == company_name:
+            if item.metric_name == normalized_name and item.company_id == company_id:
                 raise HTTPException(status_code=400, detail="同范围下指标名称已存在")
 
     def _to_read(self, metric: MetricDefinition, db: Session) -> MetricDefinitionRead:

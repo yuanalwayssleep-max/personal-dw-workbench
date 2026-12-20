@@ -3,30 +3,40 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import ORMModel
 
 
-class SqlAssetCreate(BaseModel):
-    environment_id: int
-    title: str
-    sql_type: str
+class SqlAssetFields(BaseModel):
+    title: str = Field(min_length=1, max_length=256)
+    sql_type: str = Field(min_length=1, max_length=32)
     content: str
-    dialect: str
+    dialect: str = Field(min_length=1, max_length=32)
     summary: Optional[str] = None
     tags: Optional[dict] = None
 
+    @field_validator("title", "sql_type", "dialect", mode="before")
+    @classmethod
+    def strip_label(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
-class SqlAssetUpdate(BaseModel):
-    title: str
-    sql_type: str
-    content: str
-    dialect: str
-    summary: Optional[str] = None
-    tags: Optional[dict] = None
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("SQL 正文不能为空")
+        return value
+
+
+class SqlAssetCreate(SqlAssetFields):
+    environment_id: int = Field(gt=0)
+
+
+class SqlAssetUpdate(SqlAssetFields):
     is_favorite: bool = False
-    status: str = "draft"
+    status: str = Field(default="draft", min_length=1, max_length=32)
+    expected_updated_at: Optional[datetime] = None
 
 
 class SqlAssetRead(ORMModel):

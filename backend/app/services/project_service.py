@@ -6,11 +6,11 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models.environment import WorkspaceEnvironment
-from app.models.knowledge import StandardProjectLink
-from app.models.project import ProjectEnvironmentLink, WorkspaceProject
+from app.models.knowledge import GlossaryProjectLink, MetricProjectLink, StandardProjectLink
+from app.models.project import WorkspaceProject
 from app.models.warehouse_model import WarehouseModelProjectLink
-from app.repositories.company_repo import CompanyRepository
 from app.repositories.project_repo import ProjectRepository
+from app.services.company_scope import require_company_id
 from app.services.history_service import HistoryService, format_history_description
 from app.schemas.project import WorkspaceProjectCreate, WorkspaceProjectRead, WorkspaceProjectUpdate
 
@@ -18,7 +18,6 @@ from app.schemas.project import WorkspaceProjectCreate, WorkspaceProjectRead, Wo
 class ProjectService:
     def __init__(self) -> None:
         self.repo = ProjectRepository()
-        self.company_repo = CompanyRepository()
         self.history_service = HistoryService()
 
     def list_projects(self, db: Session) -> list[WorkspaceProjectRead]:
@@ -27,15 +26,14 @@ class ProjectService:
     def create_project(self, db: Session, payload: WorkspaceProjectCreate) -> WorkspaceProjectRead:
         if self.repo.get(db, payload.id) is not None:
             raise HTTPException(status_code=400, detail="项目标识已存在")
-        if self.company_repo.get_by_name(db, payload.companyName) is None:
-            raise HTTPException(status_code=400, detail="所属公司不存在")
-        self._validate_project_name(db, payload.companyName, payload.name)
-        self._validate_environments(db, payload.companyName, payload.environmentIds)
+        company_id = require_company_id(db, payload.companyName)
+        self._validate_project_name(db, company_id, payload.name)
+        self._validate_environments(db, company_id, payload.environmentIds)
 
         project = WorkspaceProject(
             id=payload.id,
             project_name=payload.name.strip(),
-            company_name=payload.companyName,
+            company_id=company_id,
             description=(payload.description or "").strip() or None,
         )
         self.repo.create(db, project)
@@ -58,13 +56,12 @@ class ProjectService:
         project = self.repo.get(db, project_id)
         if project is None:
             raise HTTPException(status_code=404, detail="项目不存在")
-        if self.company_repo.get_by_name(db, payload.companyName) is None:
-            raise HTTPException(status_code=400, detail="所属公司不存在")
-        self._validate_project_name(db, payload.companyName, payload.name, exclude_id=project_id)
-        self._validate_environments(db, payload.companyName, payload.environmentIds)
+        company_id = require_company_id(db, payload.companyName)
+        self._validate_project_name(db, company_id, payload.name, exclude_id=project_id)
+        self._validate_environments(db, company_id, payload.environmentIds)
 
         project.project_name = payload.name.strip()
-        project.company_name = payload.companyName
+        project.company_id = company_id
         project.description = (payload.description or "").strip() or None
         project.updated_at = datetime.utcnow()
         self.repo.update(db, project)
@@ -87,10 +84,9 @@ class ProjectService:
         project = self.repo.get(db, project_id)
         if project is None:
             raise HTTPException(status_code=404, detail="项目不存在")
-        standard_count = db.query(StandardProjectLink).filter(StandardProjectLink.project_id == project_id).count()
-        model_count = db.query(WarehouseModelProjectLink).filter(WarehouseModelProjectLink.project_id == project_id).count()
-        if standard_count or model_count:
-            raise HTTPException(status_code=400, detail="项目已被规范标准或模型引用，不能删除")
+        links = (StandardProjectLink, GlossaryProjectLink, MetricProjectLink, WarehouseModelProjectLink)
+        if any(db.query(link.project_id).filter(link.project_id == project_id).first() for link in links):
+            raise HTTPException(status_code=400, detail="项目已被规范、业务口径、指标或模型引用，不能删除")
         self.history_service.log(
             db,
             entity_type="project",
@@ -99,14 +95,13 @@ class ProjectService:
             title=project.project_name,
             description=format_history_description(action_label="删除", entity_label="项目", summary=f"所属公司：{project.company_name}"),
         )
-        db.query(ProjectEnvironmentLink).filter(ProjectEnvironmentLink.project_id == project_id).delete()
         db.delete(project)
         db.commit()
 
     def _validate_project_name(
         self,
         db: Session,
-        company_name: str,
+        company_id: int,
         project_name: str,
         exclude_id: str | None = None,
     ) -> None:
@@ -116,10 +111,10 @@ class ProjectService:
         for item in self.repo.list(db):
             if exclude_id is not None and item.id == exclude_id:
                 continue
-            if item.company_name == company_name and item.project_name == normalized:
+            if item.company_id == company_id and item.project_name == normalized:
                 raise HTTPException(status_code=400, detail="同公司下项目名称已存在")
 
-    def _validate_environments(self, db: Session, company_name: str, environment_ids: list[int]) -> None:
+    def _validate_environments(self, db: Session, company_id: int, environment_ids: list[int]) -> None:
         if not environment_ids:
             return
 
@@ -128,7 +123,7 @@ class ProjectService:
         )
         if len(environments) != len(set(environment_ids)):
             raise HTTPException(status_code=400, detail="关联环境不存在")
-        if any(environment.company_name != company_name for environment in environments):
+        if any(environment.company_id != company_id for environment in environments):
             raise HTTPException(status_code=400, detail="关联环境与所属公司不一致")
 
     def _to_read(self, project: WorkspaceProject) -> WorkspaceProjectRead:

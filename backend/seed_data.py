@@ -6,7 +6,7 @@ from sqlalchemy import delete
 
 from app.core.database import SessionLocal
 from app.models.company import Company
-from app.models.environment import CapabilityProfile, EnvironmentEntrypoint, WorkspaceEnvironment
+from app.models.environment import WorkspaceEnvironment
 from app.models.incident import IncidentCard, IncidentLink, TraceStep
 from app.models.knowledge import (
     BusinessGlossary,
@@ -37,8 +37,6 @@ def main() -> None:
         db.execute(delete(MetricDefinition))
         db.execute(delete(StandardProjectLink))
         db.execute(delete(KnowledgeStandard))
-        db.execute(delete(CapabilityProfile))
-        db.execute(delete(EnvironmentEntrypoint))
         db.execute(delete(ProjectEnvironmentLink))
         db.execute(delete(WorkspaceProject))
         db.execute(delete(WorkspaceEnvironment))
@@ -51,7 +49,8 @@ def main() -> None:
 
         environment = WorkspaceEnvironment(
             environment_code="demo_company_prod",
-            company_name="Demo Company",
+            query_portal_url="https://demo.company/query",
+            company_id=company.id,
             environment_name="Production",
             environment_type="系统",
             account_name="demo_user",
@@ -68,13 +67,13 @@ def main() -> None:
         project_a = WorkspaceProject(
             id="proj-new-media",
             project_name="新媒体数仓",
-            company_name="Demo Company",
+            company_id=company.id,
             description="面向内容、投放和账号经营分析的项目工作区。",
         )
         project_b = WorkspaceProject(
             id="proj-growth-center",
             project_name="增长经营数仓",
-            company_name="Demo Company",
+            company_id=company.id,
             description="面向经营分析、增长复盘和策略追踪的项目工作区。",
         )
         db.add_all([project_a, project_b])
@@ -82,54 +81,6 @@ def main() -> None:
 
         db.add(ProjectEnvironmentLink(project_id=project_a.id, environment_id=environment.id))
         db.add(ProjectEnvironmentLink(project_id=project_b.id, environment_id=environment.id))
-
-        entrypoints = [
-            EnvironmentEntrypoint(
-                environment_id=environment.id,
-                entry_type="query_portal",
-                entry_name="Query Portal",
-                entry_url="https://demo.company/query",
-                description="Internal SQL query portal",
-                display_order=1,
-            ),
-            EnvironmentEntrypoint(
-                environment_id=environment.id,
-                entry_type="task_portal",
-                entry_name="Task Portal",
-                entry_url="https://demo.company/task",
-                description="Internal task scheduling portal",
-                display_order=2,
-            ),
-            EnvironmentEntrypoint(
-                environment_id=environment.id,
-                entry_type="log_portal",
-                entry_name="Log Portal",
-                entry_url="https://demo.company/log",
-                description="Internal task log portal",
-                display_order=3,
-            ),
-        ]
-        db.add_all(entrypoints)
-
-        capabilities = [
-            CapabilityProfile(
-                environment_id=environment.id,
-                capability_type="query",
-                capability_level="L1",
-                source_type="web",
-                adapter_key="portal_query_adapter",
-                config_json={"mode": "copy_execute"},
-            ),
-            CapabilityProfile(
-                environment_id=environment.id,
-                capability_type="task",
-                capability_level="L2",
-                source_type="web",
-                adapter_key="portal_task_adapter",
-                config_json={"mode": "jump_and_view"},
-            ),
-        ]
-        db.add_all(capabilities)
 
         sql_asset = SqlAsset(
             environment_id=environment.id,
@@ -252,7 +203,7 @@ def main() -> None:
             KnowledgeStandard(
                 standard_name="ADS表命名规范",
                 standard_type="命名规范",
-                company_name="Demo Company",
+                company_id=company.id,
                 status="生效中",
                 rule_content="ADS层表统一以 ads_ 作为前缀，后接业务域、主题名和周期后缀。",
                 positive_example="ads_trade_order_summary_di",
@@ -262,7 +213,7 @@ def main() -> None:
             KnowledgeStandard(
                 standard_name="分区字段规范",
                 standard_type="字段规范",
-                company_name=None,
+                company_id=None,
                 status="生效中",
                 rule_content="日分区表统一使用 dt 作为分区字段，格式为 yyyy-MM-dd。",
                 positive_example="dt='2026-05-19'",
@@ -278,7 +229,7 @@ def main() -> None:
             BusinessGlossary(
                 glossary_name="有效线索",
                 business_domain="线索",
-                company_name="Demo Company",
+                company_id=company.id,
                 definition="满足去重、可触达且进入分配流程的线索定义为有效线索。",
                 statistical_scope="仅统计当日新增并通过规则校验的线索。",
                 data_source="dwd_clue_detail_di, ads_clue_summary_di",
@@ -287,7 +238,7 @@ def main() -> None:
             BusinessGlossary(
                 glossary_name="成交用户",
                 business_domain="交易",
-                company_name=None,
+                company_id=None,
                 definition="在统计周期内产生首笔有效支付订单的用户定义为成交用户。",
                 statistical_scope="排除退款关闭订单，仅保留支付成功订单。",
                 data_source="dwd_order_pay_success_di",
@@ -305,7 +256,7 @@ def main() -> None:
                 field_type="bigint",
                 business_domain="交易",
                 metric_category="规模指标",
-                company_name="Demo Company",
+                company_id=company.id,
                 definition="统计周期内产生有效支付订单的去重用户数。",
                 calculation_rule="count(distinct pay_user_id)",
                 time_granularity="日",
@@ -318,7 +269,7 @@ def main() -> None:
                 field_type="decimal(18,4)",
                 business_domain="线索",
                 metric_category="转化指标",
-                company_name=None,
+                company_id=None,
                 definition="统计周期内成交线索数 / 有效线索数。",
                 calculation_rule="成交线索数 / 有效线索数",
                 time_granularity="日",

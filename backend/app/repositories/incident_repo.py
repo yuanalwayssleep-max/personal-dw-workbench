@@ -30,6 +30,8 @@ class IncidentRepository:
         return incident
 
     def next_step_no(self, db: Session, incident_id: int) -> int:
+        # 串行分配同一父记录下的编号，避免并发写入时重复。
+        db.execute(select(IncidentCard.id).where(IncidentCard.id == incident_id).with_for_update())
         stmt = select(func.max(TraceStep.step_no)).where(TraceStep.incident_id == incident_id)
         current = db.scalar(stmt)
         return 1 if current is None else current + 1

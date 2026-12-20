@@ -27,13 +27,13 @@ class ProjectRepository:
 
     def create(self, db: Session, project: WorkspaceProject) -> WorkspaceProject:
         db.add(project)
-        db.commit()
+        db.flush()
         db.refresh(project)
         return project
 
     def update(self, db: Session, project: WorkspaceProject) -> WorkspaceProject:
         db.add(project)
-        db.commit()
+        db.flush()
         db.refresh(project)
         return project
 
@@ -41,7 +41,7 @@ class ProjectRepository:
         db.execute(delete(ProjectEnvironmentLink).where(ProjectEnvironmentLink.project_id == project_id))
         for environment_id in sorted(set(environment_ids)):
             db.add(ProjectEnvironmentLink(project_id=project_id, environment_id=environment_id))
-        db.commit()
+        db.flush()
 
     def sync_environment_links(self, db: Session, environment_id: int, project_ids: list[str]) -> None:
         db.execute(
@@ -49,4 +49,4 @@ class ProjectRepository:
         )
         for project_id in sorted(set(project_ids)):
             db.add(ProjectEnvironmentLink(project_id=project_id, environment_id=environment_id))
-        db.commit()
+        db.flush()

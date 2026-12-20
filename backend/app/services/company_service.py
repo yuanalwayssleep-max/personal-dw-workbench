@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models.company import Company
 from app.models.environment import WorkspaceEnvironment
-from app.models.knowledge import KnowledgeStandard
+from app.models.knowledge import BusinessGlossary, KnowledgeStandard, MetricDefinition
 from app.models.project import WorkspaceProject
 from app.models.warehouse_model import WarehouseModel
 from app.repositories.company_repo import CompanyRepository
@@ -28,13 +28,13 @@ class CompanyService:
         return [
             CompanyRowRead(
                 companyName=company.company_name,
-                projectCount=sum(1 for project in projects if project.company_name == company.company_name),
+                projectCount=sum(1 for project in projects if project.company_id == company.id),
                 environmentCount=sum(
-                    1 for environment in environments if environment.company_name == company.company_name
+                    1 for environment in environments if environment.company_id == company.id
                 ),
                 networkModes=[company.network_mode],
                 projectNames=[
-                    project.project_name for project in projects if project.company_name == company.company_name
+                    project.project_name for project in projects if project.company_id == company.id
                 ],
                 note=company.note,
                 updatedAt=company.updated_at,
@@ -58,7 +58,7 @@ class CompanyService:
         self.history_service.log(
             db,
             entity_type="company",
-            entity_key=company_name,
+            entity_key=str(company.id),
             action="create",
             title=company_name,
             description=format_history_description(action_label="创建", entity_label="公司", summary=f"网络方式：{company.network_mode}"),
@@ -84,38 +84,11 @@ class CompanyService:
         company.note = (payload.note or "").strip() or None
         company.updated_at = datetime.utcnow()
 
-        projects = list(db.query(WorkspaceProject).filter(WorkspaceProject.company_name == previous_company_name).all())
-        environments = list(
-            db.query(WorkspaceEnvironment).filter(WorkspaceEnvironment.company_name == previous_company_name).all()
-        )
-        standards = list(
-            db.query(KnowledgeStandard).filter(KnowledgeStandard.company_name == previous_company_name).all()
-        )
-        models = list(
-            db.query(WarehouseModel).filter(WarehouseModel.company_name == previous_company_name).all()
-        )
-        for project in projects:
-            project.company_name = next_company_name
-            project.updated_at = datetime.utcnow()
-            db.add(project)
-        for environment in environments:
-            environment.company_name = next_company_name
-            environment.updated_at = datetime.utcnow()
-            db.add(environment)
-        for standard in standards:
-            standard.company_name = next_company_name
-            standard.updated_at = datetime.utcnow()
-            db.add(standard)
-        for model in models:
-            model.company_name = next_company_name
-            model.updated_at = datetime.utcnow()
-            db.add(model)
-
         db.add(company)
         self.history_service.log(
             db,
             entity_type="company",
-            entity_key=next_company_name,
+            entity_key=str(company.id),
             action="update",
             title=next_company_name,
             description=format_history_description(action_label="更新", entity_label="公司", summary=f"网络方式：{company.network_mode}"),
@@ -128,19 +101,17 @@ class CompanyService:
         if company is None:
             raise HTTPException(status_code=404, detail="公司不存在")
 
-        project_count = db.query(WorkspaceProject).filter(WorkspaceProject.company_name == company_name).count()
-        environment_count = (
-            db.query(WorkspaceEnvironment).filter(WorkspaceEnvironment.company_name == company_name).count()
+        references = (
+            WorkspaceProject, WorkspaceEnvironment, WarehouseModel,
+            KnowledgeStandard, BusinessGlossary, MetricDefinition,
         )
-        standard_count = db.query(KnowledgeStandard).filter(KnowledgeStandard.company_name == company_name).count()
-        model_count = db.query(WarehouseModel).filter(WarehouseModel.company_name == company_name).count()
-        if project_count or environment_count or standard_count or model_count:
-            raise HTTPException(status_code=400, detail="公司下仍有项目、环境、规范标准或模型，不能删除")
+        if any(db.query(model.id).filter(model.company_id == company.id).first() for model in references):
+            raise HTTPException(status_code=400, detail="公司仍有关联项目、环境、模型、规范、业务口径或指标，不能删除")
 
         self.history_service.log(
             db,
             entity_type="company",
-            entity_key=company_name,
+            entity_key=str(company.id),
             action="delete",
             title=company_name,
             description=format_history_description(action_label="删除", entity_label="公司"),
@@ -152,4 +123,7 @@ class CompanyService:
         return next(item for item in self.list_companies(db) if item.companyName == company_name)
 
     def list_history(self, db: Session, company_name: str):
-        return self.history_service.list(db, entity_type="company", entity_key=company_name)
+        company = self.repo.get_by_name(db, company_name)
+        if company is None:
+            return []
+        return self.history_service.list(db, entity_type="company", entity_key=str(company.id))

@@ -3,68 +3,46 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
+from app.models.company import CompanyReference
 
 
-class WorkspaceEnvironment(Base):
+class WorkspaceEnvironment(CompanyReference, Base):
     __tablename__ = "workspace_environment"
+    __table_args__ = (
+        UniqueConstraint("company_id", "environment_name", name="uq_environment_company_name"), {"comment": "工作环境与访问配置"}
+    )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    environment_code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    company_name: Mapped[str] = mapped_column(String(128), nullable=False)
-    environment_name: Mapped[str] = mapped_column(String(128), nullable=False)
-    environment_type: Mapped[str] = mapped_column(String(32), nullable=False, default="系统")
-    account_name: Mapped[Optional[str]] = mapped_column(String(128))
-    account_password: Mapped[Optional[str]] = mapped_column(String(256))
-    network_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="intranet")
-    dialect: Mapped[str] = mapped_column(String(32), nullable=False)
-    timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Shanghai")
-    description: Mapped[Optional[str]] = mapped_column(Text())
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-
-    entrypoints: Mapped[list["EnvironmentEntrypoint"]] = relationship(back_populates="environment")
-    capabilities: Mapped[list["CapabilityProfile"]] = relationship(back_populates="environment")
+    id: Mapped[int] = mapped_column(primary_key=True, comment="记录主键")
+    environment_code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, comment="环境唯一编码")
+    company_id: Mapped[int] = mapped_column(ForeignKey("company.id"), nullable=False, comment="所属公司主键，关联company.id")
+    environment_name: Mapped[str] = mapped_column(String(128), nullable=False, comment="环境名称，同一公司内唯一")
+    environment_type: Mapped[str] = mapped_column(String(32), nullable=False, default="系统", comment="环境类型，例如系统、数据库连接")
+    query_portal_url: Mapped[Optional[str]] = mapped_column(Text(), comment="查询平台入口地址")
+    account_name: Mapped[Optional[str]] = mapped_column(String(128), comment="环境访问账户名")
+    account_password: Mapped[Optional[str]] = mapped_column(String(256), comment="环境访问账户密码")
+    network_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="intranet", comment="网络访问模式")
+    dialect: Mapped[str] = mapped_column(String(32), nullable=False, comment="SQL方言")
+    timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Asia/Shanghai", comment="业务时区，例如Asia/Shanghai")
+    description: Mapped[Optional[str]] = mapped_column(Text(), comment="描述信息")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, comment="是否启用")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow, comment="创建时间，应用按UTC写入无时区时间戳")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow, comment="最后更新时间，应用按UTC写入无时区时间戳")
 
     @property
-    def query_portal_url(self) -> Optional[str]:
-        for item in self.entrypoints:
-            if item.entry_type == "query_portal":
-                return item.entry_url
-        return None
-
-
-class EnvironmentEntrypoint(Base):
-    __tablename__ = "environment_entrypoint"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    environment_id: Mapped[int] = mapped_column(ForeignKey("workspace_environment.id"), nullable=False)
-    entry_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    entry_name: Mapped[str] = mapped_column(String(128), nullable=False)
-    entry_url: Mapped[str] = mapped_column(Text(), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text())
-    display_order: Mapped[int] = mapped_column(nullable=False, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-
-    environment: Mapped[WorkspaceEnvironment] = relationship(back_populates="entrypoints")
-
-
-class CapabilityProfile(Base):
-    __tablename__ = "capability_profile"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    environment_id: Mapped[int] = mapped_column(ForeignKey("workspace_environment.id"), nullable=False)
-    capability_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    capability_level: Mapped[str] = mapped_column(String(8), nullable=False)
-    source_type: Mapped[str] = mapped_column(String(32), nullable=False)
-    adapter_key: Mapped[Optional[str]] = mapped_column(String(64))
-    config_json: Mapped[Optional[dict]] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
-
-    environment: Mapped[WorkspaceEnvironment] = relationship(back_populates="capabilities")
+    def entrypoints(self) -> list[dict]:
+        # 兼容原有环境详情和入口列表接口。
+        if not self.query_portal_url:
+            return []
+        return [
+            {
+                "id": self.id,
+                "entry_type": "query_portal",
+                "entry_name": "查询页面",
+                "entry_url": self.query_portal_url,
+                "display_order": 1,
+            }
+        ]

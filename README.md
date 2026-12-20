@@ -7,7 +7,7 @@
 - 知识库管理：规范标准、业务口径、指标体系
 - 模型管理、SQL 管理
 - 问题溯源与基础工作台页面
-- FastAPI + React 的前后端一体开发骨架
+- FastAPI + Vue 3 的前后端开发环境
 
 ## 目录结构
 
@@ -15,29 +15,29 @@
 personal-dw-workbench/
 ├── backend/      # FastAPI + SQLAlchemy 后端
 ├── docs/         # 产品与技术文档
-├── frontend/     # React + Vite 前端
-├── sql/          # 数据库初始化脚本草案
+├── frontend/     # Vue 3 + Vite 前端
+├── sql/          # PostgreSQL 初始化脚本见 postgresql/
 └── README.md
 ```
 
 ## 技术栈
 
 ### 前端
-- React 18
+- Vue 3
 - TypeScript
 - Vite
+- Pinia
+- Vue Router
+- Element Plus
 
 ### 后端
 - FastAPI
 - SQLAlchemy
 - Pydantic Settings
 
-### 默认本地存储
-- SQLite
-
-### 可扩展数据库
-- MySQL（建议通过 SQLAlchemy + PyMySQL 接入）
-- PostgreSQL（仓库内已有早期初始化脚本草案）
+### 数据库
+- PostgreSQL 15 及以上（SQLAlchemy + psycopg2）
+- 本机连接配置保存在 `backend/.env`，示例见 [backend/.env.example](backend/.env.example)。
 
 ## 开发环境要求
 
@@ -49,15 +49,16 @@ personal-dw-workbench/
 
 ### 1. 启动后端
 
+首次安装时先按下方的[数据库初始化说明](#数据库初始化说明)准备 PostgreSQL 和 `backend/.env`。已有数据库和配置时可直接启动。
+
+从仓库根目录执行以下命令，虚拟环境和依赖只需安装一次。
+
 ```bash
-cd /Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend
+cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-python init_db.py
-python seed_data.py
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 后端启动后可访问：
@@ -88,59 +89,19 @@ npm run dev
 
 ## 数据库初始化说明
 
-### 方案 A：本地开发，使用 SQLite（推荐）
-
-这是当前最稳的开发模式，不需要额外安装数据库。
+仅在本机首次创建数据库时，以有建库和创建角色权限的 PostgreSQL 用户在仓库根目录执行下列命令。
 
 ```bash
-cd /Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend
-source .venv/bin/activate
-cp .env.example .env
-python init_db.py
-python seed_data.py
+psql -X -h /tmp -p 5432 -d postgres -f sql/postgresql/init.sql
 ```
 
-默认会生成：
-- `/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend/personal_dw_workbench.db`
+[初始化脚本](sql/postgresql/init.sql)会提示设置 `personal_dw_app` 的密码，创建 `personal_dw_workbench` 数据库，并通过 [schema.sql](sql/postgresql/schema.sql) 创建 28 张空表。已有同名数据库或用户时，脚本会停止。
 
-说明：
-- `init_db.py` 负责建表和补充历史缺失字段
-- `seed_data.py` 会写入演示公司、项目、环境、知识库、SQL、问题溯源等测试数据
-- `seed_data.py` 会清理并重建演示数据，不要对生产库执行
+已有旧版 24 张表时，请先备份并暂停服务，使用表所有者执行一次[升级脚本](sql/postgresql/migrate_24_to_20.sql)。已升级的数据库无需重复执行。约束与兼容性见[数据模型说明](docs/tech/01-数据模型.md)。
 
-### 方案 B：使用 MySQL
+首次配置时运行 `cp -n backend/.env.example backend/.env`，将 `DATABASE_URL` 中的密码占位符替换为实际密码。密码里的 URL 保留字符需要进行百分号编码。已有配置时仅编辑需要修改的设置。
 
-1. 先创建数据库，例如：
-
-```sql
-CREATE DATABASE personal_dw_workbench DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-2. 修改 `backend/.env` 中的 `DATABASE_URL`：
-
-```env
-DATABASE_URL=mysql+pymysql://dw_user:your_password@127.0.0.1:3306/personal_dw_workbench?charset=utf8mb4
-```
-
-3. 执行初始化：
-
-```bash
-cd /Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend
-source .venv/bin/activate
-python init_db.py
-python seed_data.py
-```
-
-说明：
-- 当前代码使用 SQLAlchemy ORM 建表，MySQL 场景优先使用 `init_db.py`
-- 仓库中的 `sql/init_schema.sql` 不是 MySQL 脚本，不要直接对 MySQL 执行
-
-### 方案 C：使用 PostgreSQL
-
-仓库内存在一个早期 PostgreSQL 建表草案：
-- `/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/sql/init_schema.sql`
-
-如果只是本地开发，不建议优先走 PostgreSQL；当前更建议用 SQLite 或 MySQL。
+日常启动无需再次建库或导入演示数据。更多说明见 [后端文档](backend/README.md)。
 
 ## 环境变量说明
 
@@ -151,17 +112,14 @@ python seed_data.py
 | `APP_NAME` | 应用名称 | `Personal DW Workbench API` |
 | `APP_ENV` | 运行环境 | `dev` |
 | `DEBUG` | 是否开启调试 | `true` |
-| `DATABASE_URL` | 数据库连接串 | `sqlite:///./personal_dw_workbench.db` |
-
-参考文件：
-- `/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend/.env.example`
+| `DATABASE_URL` | PostgreSQL 连接串 | 必填，见 [配置示例](backend/.env.example) |
 
 ## 常用命令
 
 ### 后端
 
 ```bash
-cd /Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/backend
+cd backend
 source .venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -176,14 +134,21 @@ npm run build
 
 ## 文档入口
 
-- 产品架构：`/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/docs/product/02-system-architecture.md`
-- 页面信息架构：`/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/docs/product/04-page-ia.md`
-- 技术数据模型：`/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/docs/tech/01-data-model.md`
-- API 设计：`/Users/zz/Documents/Codex/2026-04-23-new-chat-2/personal-dw-workbench/docs/tech/02-api-design.md`
+- 多Agent扩展：[多Agent协作架构设计](docs/tech/多Agent协作架构设计.md)
+
+- 需求分析Agent：[LangChain技术方案](docs/tech/需求分析Agent技术方案.md)
+
+- 需求分析流程：[需求分析页面设计](docs/product/需求分析页面设计.md)
+
+- 实际数据库表结构：[表结构设计](doc/表结构设计.md)
+
+- 产品架构：[系统架构](docs/product/02-系统架构.md)
+- 页面信息架构：[页面信息架构](docs/product/04-页面信息架构.md)
+- 技术数据模型：[数据模型](docs/tech/01-数据模型.md)
+- API 设计：[接口设计](docs/tech/02-接口设计.md)
 
 ## 当前建议
 
 当前仓库更适合这样使用：
-- 本地开发阶段：SQLite
-- 有多人联调或需要稳定数据：MySQL
+- 本地开发使用 PostgreSQL，连接信息保存在 `backend/.env`。
 - 文档设计和产品方案沉淀：直接维护 `docs/`

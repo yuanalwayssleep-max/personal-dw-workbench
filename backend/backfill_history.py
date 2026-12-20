@@ -67,7 +67,7 @@ def main() -> None:
             add_initial_log(
                 db,
                 entity_type="company",
-                entity_key=company.company_name,
+                entity_key=str(company.id),
                 title=company.company_name,
                 description=f"{company.updated_at.strftime('%Y-%m-%d %H:%M')} 初始化公司快照：网络方式：{company.network_mode}",
                 created_at=company.updated_at,

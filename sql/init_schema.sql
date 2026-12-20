@@ -1,3 +1,4 @@
+-- 历史设计草案。当前 PostgreSQL 数据库请使用 postgresql/init.sql 和 postgresql/schema.sql。
 create table company (
     id bigserial primary key,
     company_name varchar(128) not null unique,
