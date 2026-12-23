@@ -1,0 +1,177 @@
+<div id="dw-flow-alternatives" class="viz-carousel viz-dotted-background" aria-label="开发流程样式" data-previous-label="上一种" data-next-label="下一种">
+  <section data-variant="纵向步骤条" aria-label="纵向步骤条">
+    <div class="dw-scene"><div class="dw-flow dw-line" aria-label="纵向步骤条"></div></div>
+  </section>
+  <section data-variant="分组卡片" aria-label="分组卡片" hidden>
+    <div class="dw-scene"><div class="dw-flow dw-block" aria-label="分组卡片"></div></div>
+  </section>
+  <section data-variant="横向主流程" aria-label="横向主流程和纵向子任务" hidden>
+    <div class="dw-scene"><div class="dw-flow dw-strip" aria-label="横向主流程"></div></div>
+  </section>
+</div>
+<style>
+.dw-scene {min-height:410px;display:grid;justify-items:center;align-items:start;padding:18px 6px 12px;box-sizing:border-box}
+.dw-flow {
+  --paper:light-dark(#fafcf9,#1c241f); --tile:light-dark(#fff,#232d27); --line:light-dark(#dfe7dc,#3a483d);
+  --ink:light-dark(#273329,#ecf1ea); --soft:light-dark(#626e68,#b6c2b9); --idle:light-dark(#969f9e,#9aada5);
+  --ok:light-dark(#426f2e,#9ed989); --pale:light-dark(#edf5e8,#2b402d); --border-ok:light-dark(#c4dbb8,#50694b);
+  --run:light-dark(#235fcf,#8cbaff); --err:light-dark(#cf4144,#ff8989);
+  --wire:light-dark(#c6d1c6,#526656); --mark:light-dark(#fff,#182116);
+  width:min(100%,390px);min-width:0;box-sizing:border-box;background:var(--paper);color:var(--ink);
+  border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 14px light-dark(#224b1910,#0003);
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  container-type:inline-size;
+}
+.dw-flow * {box-sizing:border-box}
+.dw-flow button {font:inherit;background:transparent;border:0;color:inherit;padding:0;text-align:left}
+.dw-flow button:hover {background:color-mix(in srgb,var(--ok) 6%,transparent)}
+.dw-flow svg {display:block;width:16px;height:16px;flex:none}
+.dw-flow .dw-head {display:flex;align-items:center;gap:12px;padding:13px 17px;border-bottom:1px solid var(--line)}
+.dw-flow h3 {font:inherit;font-size:15px;font-weight:650;color:var(--ok);margin:0 auto 0 0}
+.dw-flow .dw-count {font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.dw-flow .dw-count b {color:var(--ok);font-size:14px;margin-left:4px}
+.dw-flow .dw-progress {display:flex;gap:3px}
+.dw-flow .dw-progress i {display:block;width:13px;height:5px;border-radius:2px;background:var(--line)}
+.dw-flow .dw-progress i:first-child {background:var(--ok)}
+.dw-flow .dw-legend {display:flex;gap:15px;padding:11px 17px 3px;align-items:center;font-size:12px;color:var(--soft)}
+.dw-flow .dw-legend span {display:flex;align-items:center;gap:5px}
+.dw-flow .dw-legend i {background:var(--tone);height:7px;width:7px;border-radius:50%}
+.dw-flow [data-s="成功"] {--tone:var(--ok)}
+.dw-flow [data-s="进行中"] {--tone:var(--run)}
+.dw-flow [data-s="失败"] {--tone:var(--err)}
+.dw-flow [data-s="未开始"] {--tone:var(--idle)}
+.dw-flow .dw-status {font-size:12px;color:var(--tone);margin-left:auto;white-space:nowrap;font-weight:500}
+.dw-flow [data-s="未开始"] .dw-status {color:var(--soft)}
+.dw-flow .dw-row {width:100%;display:flex;align-items:center;gap:9px;min-height:40px;position:relative;border-radius:7px;padding:0 9px}
+.dw-flow .dw-row b {font-weight:600}
+.dw-flow .dw-chevron {width:14px;height:14px;color:var(--soft);margin-left:-4px}
+.dw-flow [aria-expanded="false"] .dw-chevron {transform:rotate(-90deg)}
+.dw-flow .dw-job {display:flex;align-items:center;gap:8px;min-height:27px;font-size:13px}
+.dw-flow .dw-job svg {width:14px;height:14px;color:var(--ok)}
+.dw-flow .dw-hint {color:var(--ok);font-size:11px;background:var(--pale);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.dw-flow .dw-index {display:grid;place-items:center;font-size:12px;font-weight:600;width:22px;height:22px;flex:none;background:var(--tone);border-radius:50%;color:var(--mark);position:relative}
+.dw-flow [data-s="未开始"] .dw-index {background:var(--paper);border:1.5px solid var(--wire);color:var(--soft)}
+.dw-flow .dw-next .dw-index {border-color:var(--ok);color:var(--ok)}
+.dw-flow .dw-next .dw-row b {color:var(--ok)}
+.dw-line .dw-body {padding:4px 10px 10px}
+.dw-line .dw-step {position:relative}
+.dw-line .dw-step:not(:last-child)::before {content:"";position:absolute;left:19px;top:31px;bottom:-9px;border-left:2px dashed var(--wire)}
+.dw-line .dw-step:first-child::before {border-left:2px solid var(--ok)}
+.dw-line .dw-children {margin:0 8px 3px 40px;padding:4px 12px;background:var(--pale);border-radius:8px}
+.dw-line .dw-job {position:relative}
+.dw-line .dw-job:not(:last-child)::after {content:"";position:absolute;top:21px;height:12px;left:6px;border-left:1px solid var(--border-ok)}
+.dw-line .dw-step:first-child .dw-status {color:var(--ok)}
+.dw-block .dw-body {padding:6px 15px 13px}
+.dw-block .dw-step {background:var(--tile);border-radius:8px;border:1px solid var(--line);position:relative}
+.dw-block .dw-step:not(:last-child) {margin-bottom:13px}
+.dw-block .dw-arrow {position:absolute;left:calc(50% - 7px);width:14px;height:14px;bottom:-14px;color:var(--idle)}
+.dw-block .dw-step:first-child {border-color:var(--border-ok)}
+.dw-block .dw-row {min-height:36px;padding:0 12px}
+.dw-block .dw-row>svg:first-child {color:var(--soft);width:17px;height:17px}
+.dw-block .dw-step:first-child .dw-row {color:var(--ok);background:var(--pale)}
+.dw-block .dw-step:first-child .dw-row>svg {color:var(--ok)}
+.dw-block .dw-children {padding:3px 14px 4px 21px}
+.dw-block .dw-job {position:relative;min-height:23px;font-size:12px;padding-left:16px}
+.dw-block .dw-job::before {position:absolute;content:"";left:0;top:-11px;height:23px;width:10px;border-left:1px solid var(--wire);border-bottom:1px solid var(--wire);border-bottom-left-radius:4px}
+.dw-block .dw-job:first-child::before {top:-3px;height:15px}
+.dw-block .dw-job svg {margin-left:auto}
+.dw-strip .dw-body {padding:15px 13px}
+.dw-strip .dw-track {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 -6px 13px}
+.dw-strip .dw-stop {position:relative;display:flex;flex-direction:column;align-items:center;font-size:13px;gap:5px;padding:4px 0 7px;border-radius:6px;white-space:nowrap}
+.dw-strip .dw-stop:not(:last-child)::before {content:"";position:absolute;top:15px;left:calc(50% + 14px);width:calc(100% - 28px);border-top:2px dashed var(--wire)}
+.dw-strip .dw-stop:first-child::before {border-top:2px solid var(--ok)}
+.dw-strip .dw-stop[aria-pressed="true"] {color:var(--ok);font-weight:600}
+.dw-strip .dw-stop[aria-pressed="true"]::after {content:"";position:absolute;bottom:-2px;width:24px;height:3px;border-radius:3px;background:var(--ok)}
+.dw-strip .dw-stop small {font-size:11px;color:var(--tone)}
+.dw-strip .dw-stop[data-s="未开始"] small {color:var(--soft)}
+.dw-strip .dw-detail {border-radius:9px;background:var(--tile);border:1px solid var(--line);padding:0 13px;min-height:146px}
+.dw-strip .dw-detail .dw-row {min-height:38px;border-bottom:1px solid var(--line);padding:0;border-radius:0}
+.dw-strip .dw-job {min-height:34px}
+.dw-strip .dw-job+.dw-job {border-top:1px solid var(--line)}
+.dw-strip .dw-job svg {margin-left:auto}
+.dw-strip .dw-job em {font-weight:500;font-style:normal;color:var(--soft);font-size:12px}
+.dw-strip .dw-job span {font-size:12px;color:var(--ok)}
+.dw-strip .dw-info {display:flex;align-items:center;justify-content:space-between;min-height:49px;font-size:13px}
+.dw-strip .dw-info span {color:var(--soft)}
+@container (max-width:338px) {
+  .dw-flow .dw-head {gap:6px;padding-inline:12px}
+  .dw-flow .dw-legend {gap:10px;padding-inline:12px}
+  .dw-flow .dw-row {gap:6px}
+  .dw-block .dw-body {padding-inline:9px}
+  .dw-strip .dw-stop {font-size:12px}
+  .dw-flow .dw-progress i {width:9px}
+}
+@media (pointer:coarse) {
+  .dw-flow button.dw-row {min-height:44px}
+}
+</style>
+<script>
+(()=>{
+ const root=document.getElementById('dw-flow-alternatives')
+ const names=['需求分析','代码开发','测试验证','上线发布']
+ const kids=['产品设计','技术方案设计','验收标准设计']
+ const status=['成功','进行中','失败','未开始']
+ const options={code:'未开始',legend:true}
+ const icons={
+   ok:'M5 12l4 4L19 6',down:'M6 9l6 6 6-6',arrow:'M12 3v17m-6-6 6 6 6-6',
+   spec:'M14 2H5v20h14V7zM14 2v6h5M8 12h8M8 16h6',
+   code:'m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+   test:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 15h8',
+   launch:'M14 6c3-3 6-3 7-3 0 2 0 5-3 8l-7 6-4-4zM11 9 6 8 3 12l4 1m4 4 1 4 4-3-1-5M6 17l-3 4 4-2M16 8h.2'
+ }
+ const icon=(name,cls='')=>'<svg aria-hidden="true" class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(name==='ok'?2.8:1.8)+'"><path d="'+icons[name]+'"/></svg>'
+ const panels=Array.from(root.querySelectorAll('.dw-flow'))
+ const state={folded:[false,false],detail:0}
+ function restore(saved){
+   const ui=saved?.privateContent
+   state.folded=[0,1].map(i=>ui?.folded?.[i]===true)
+   state.detail=Number.isInteger(ui?.detail)&&names[ui.detail]?ui.detail:0
+ }
+ function draw(panel,style){
+   const statuses=['成功',options.code,'未开始','未开始']
+   const head='<div class="dw-head"><h3>开发流程</h3><span class="dw-count">主流程已完成 <b>1</b> / 4</span><span class="dw-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>'
+   const legend=options.legend?'<div class="dw-legend">'+status.map(s=>'<span data-s="'+s+'"><i></i>'+s+'</span>').join('')+'</div>':''
+   const index=i=>'<span class="dw-index" aria-hidden="true">'+(i?i+1:icon('ok'))+'</span>'
+   const next=i=>i===1&&options.code==='未开始'
+   const hint=i=>next(i)?'<span class="dw-hint">下一步</span>':''
+   const label=i=>'<span class="dw-status">'+statuses[i]+'</span>'
+   const jobs=kids.map((k,i)=>'<div class="dw-job">'+(style===0?icon('ok'):style===2?'<em>1.'+(i+1)+'</em>':'')+k+(style!==0?icon('ok'):'')+(style===2?'<span>成功</span>':'')+'</div>').join('')
+   let body=''
+   if(style!==2){
+     const shown=!state.folded[style]
+     body=names.map((name,i)=>{
+       const tag=i?'div':'button'
+       const symbol=style===0?index(i):icon(['spec','code','test','launch'][i])
+       return '<div data-s="'+statuses[i]+'" class="dw-step'+(next(i)?' dw-next':'')+'"><'+tag+' class="dw-row'+(i?'':' cursor-interaction')+'" '+(i?'':'type="button" aria-expanded="'+shown+'" aria-label="需求分析，三个子任务全部成功"')+'>'+symbol+'<b>'+name+'</b>'+(i?'':icon('down','dw-chevron'))+hint(i)+label(i)+'</'+tag+'>'+(!i&&shown?'<div class="dw-children">'+jobs+'</div>':'')+(style===1&&i!==3?icon('arrow','dw-arrow'):'')+'</div>'
+     }).join('')
+   }else{
+     const d=state.detail
+     const stops=names.map((name,i)=>'<button type="button" class="cursor-interaction dw-stop'+(next(i)?' dw-next':'')+'" aria-pressed="'+(d===i)+'" data-s="'+statuses[i]+'" data-item="'+i+'">'+index(i)+name+'<small>'+statuses[i]+'</small></button>').join('')
+     const detail=d?'<div class="dw-info"><span>上一阶段</span>'+names[d-1]+'</div><div class="dw-info"><span>下一阶段</span>'+(names[d+1]||'无')+'</div>':jobs
+     body='<div class="dw-track">'+stops+'</div><div class="dw-detail" aria-live="polite" data-s="'+statuses[d]+'"><div class="dw-row"><b>'+names[d]+'</b>'+hint(d)+(d?label(d):'<span class="dw-status">子任务 3 / 3</span>')+'</div>'+detail+'</div>'
+   }
+   panel.innerHTML=head+legend+'<div class="dw-body">'+body+'</div>'
+ }
+ const render=()=>panels.forEach(draw)
+ restore(window.openai?.widgetState)
+ render()
+ panels.forEach((panel,i)=>panel.addEventListener('click',event=>{
+   const button=event.target.closest('button')
+   if(!button)return
+   if(i===2)state.detail=Number(button.dataset.item)
+   else state.folded[i]=!state.folded[i]
+   draw(panel,i)
+   panel.querySelector(i===2?'button[aria-pressed="true"]':'button').focus({preventScroll:true})
+   window.openai?.setWidgetState?.({modelContent:null,privateContent:state})?.catch(()=>{})
+ }))
+ window.addEventListener('openai:set_globals',event=>{
+   const globals=event.detail?.globals
+   if(globals&&'widgetState' in globals){restore(globals.widgetState);render()}
+ })
+ if(globalThis.Tweak){
+   const tweak=new Tweak({container:root,onChange:render})
+   tweak.addSelect(options,'code',{label:'代码开发状态',options:['未开始','进行中','失败']})
+   tweak.addToggle(options,'legend',{label:'显示状态图例'})
+ }
+})()
+</script>

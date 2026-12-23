@@ -13,18 +13,11 @@ def get_current_user_id(request: Request) -> str:
     return user_id
 
 
-def get_data_qa_graph(request: Request):
-    graph = getattr(request.app.state, "data_qa_graph", None)
+def get_orchestrator_agent(request: Request):
+    graph = getattr(request.app.state, "orchestrator_agent", None)
     if graph is None:
-        raise HTTPException(503, "智能问数尚未就绪")
+        raise HTTPException(503, "主 Agent 尚未就绪")
     return graph
-
-
-def get_requirement_agent(request: Request):
-    agent = getattr(request.app.state, "requirement_agent", None)
-    if agent is None:
-        raise HTTPException(status_code=503, detail="需求分析Agent尚未就绪")
-    return agent
 
 
 def get_checkpointer(request: Request):

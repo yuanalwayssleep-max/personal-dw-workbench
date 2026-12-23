@@ -1,0 +1,210 @@
+/**
+ * 【文件说明】统一 Element Plus 主题、页面布局和响应式样式。
+ * 【上游调用】main.ts
+ * 【模块依赖】Element Plus 默认样式和 CSS 变量
+ * 【应用场景】让页面、弹窗和下拉菜单共享配色与布局规则。
+ */
+
+/* 全局主题。保留深色主题文字，彩色按钮使用浅底与深色文字。 */
+:root {
+  --el-color-primary-rgb: 66, 111, 46;
+  --el-color-primary: rgb(var(--el-color-primary-rgb));
+  --el-color-primary-dark-2: #335924;
+  --el-color-primary-light-3: #517f3b;
+  --el-color-primary-light-5: #73a755;
+  --el-color-primary-light-7: #c1d9b5;
+  --el-color-primary-light-8: #d5e8cb;
+  --el-color-primary-light-9: #eef6e9;
+  --el-border-color-light: #dce9d5;
+  --el-bg-color-page: #f7fbf4;
+  --app-gradient-light: #e1efda;
+  --app-workspace-bg: radial-gradient(
+    ellipse at center,
+    var(--el-color-primary-light-5),
+    #b6d3a6 42%,
+    var(--app-gradient-light) 72%,
+    var(--el-bg-color-page)
+  );
+}
+
+/* Element Plus 组件 */
+.el-button--primary { --app-button-tone: var(--el-color-primary-dark-2); --app-button-soft: var(--el-color-primary-light-9); --app-button-hover: var(--el-color-primary-light-8); --app-button-active: var(--el-color-primary-light-7); --app-button-border: var(--el-color-primary-light-7); --app-button-muted: var(--el-color-primary-light-5); }
+.el-button--success { --app-button-tone: var(--el-color-success-dark-2); --app-button-soft: var(--el-color-success-light-9); --app-button-hover: var(--el-color-success-light-8); --app-button-active: var(--el-color-success-light-7); --app-button-border: var(--el-color-success-light-7); --app-button-muted: var(--el-color-success-light-5); }
+.el-button--warning { --app-button-tone: var(--el-color-warning-dark-2); --app-button-soft: var(--el-color-warning-light-9); --app-button-hover: var(--el-color-warning-light-8); --app-button-active: var(--el-color-warning-light-7); --app-button-border: var(--el-color-warning-light-7); --app-button-muted: var(--el-color-warning-light-5); }
+.el-button--danger { --app-button-tone: var(--el-color-danger-dark-2); --app-button-soft: var(--el-color-danger-light-9); --app-button-hover: var(--el-color-danger-light-8); --app-button-active: var(--el-color-danger-light-7); --app-button-border: var(--el-color-danger-light-7); --app-button-muted: var(--el-color-danger-light-5); }
+.el-button--info { --app-button-tone: var(--el-color-info-dark-2); --app-button-soft: var(--el-color-info-light-9); --app-button-hover: var(--el-color-info-light-8); --app-button-active: var(--el-color-info-light-7); --app-button-border: var(--el-color-info-light-7); --app-button-muted: var(--el-color-info-light-5); }
+
+.el-button:is(.el-button--primary, .el-button--success, .el-button--warning, .el-button--danger, .el-button--info):not(.is-text):not(.is-link) {
+  --el-button-text-color: var(--app-button-tone);
+  --el-button-bg-color: var(--app-button-soft);
+  --el-button-border-color: var(--app-button-border);
+  --el-button-hover-text-color: var(--app-button-tone);
+  --el-button-hover-bg-color: var(--app-button-hover);
+  --el-button-hover-border-color: var(--app-button-muted);
+  --el-button-active-text-color: var(--app-button-tone);
+  --el-button-active-bg-color: var(--app-button-active);
+  --el-button-active-border-color: var(--app-button-muted);
+  --el-button-disabled-text-color: var(--app-button-muted);
+  --el-button-disabled-bg-color: var(--app-button-soft);
+  --el-button-disabled-border-color: var(--app-button-border);
+}
+
+.el-radio-button {
+  --el-radio-button-checked-bg-color: var(--el-color-primary-light-8);
+  --el-radio-button-checked-text-color: var(--el-color-primary-dark-2);
+  --el-radio-button-checked-border-color: var(--el-color-primary-light-5);
+}
+
+.el-card {
+  --el-card-bg-color: rgb(255 255 255 / 84%);
+  --el-card-border-color: rgb(255 255 255 / 85%);
+  --el-card-border-radius: 12px;
+  --el-box-shadow-light: 0 4px 14px rgb(52 87 37 / 6%);
+}
+
+.el-card__header {
+  --el-card-border-color: rgba(var(--el-color-primary-rgb), 0.12);
+  color: var(--el-color-primary-dark-2);
+}
+
+/* 只收紧直接承载表格的卡片，避免影响外层面板和独立查询卡片。 */
+.el-card:has(> .el-card__body > .el-table) > .el-card__header {
+  padding-block: 8px;
+}
+
+.el-card > .el-card__body:has(> .el-table):not(:has(> .el-form)) {
+  padding-top: 6px;
+}
+
+.el-table {
+  --el-table-header-bg-color: var(--el-bg-color-page);
+}
+
+.el-table thead th.el-table__cell {
+  padding-block: 5px;
+  color: var(--el-text-color-primary);
+  font-weight: 700;
+}
+
+/* Element Plus 需要 border 才能拖动列宽，只在表头保留列分隔线。 */
+.resizable-table.el-table--border::before,
+.resizable-table.el-table--border::after,
+.resizable-table.el-table--border > .el-table__inner-wrapper::after,
+.resizable-table.el-table--border .el-table__border-left-patch,
+.resizable-table.el-table--border .el-table__border-right-patch {
+  display: none;
+}
+
+.resizable-table.el-table--border td.el-table__cell,
+.resizable-table.el-table--border th.el-table__cell:last-child {
+  border-right: none;
+}
+
+.el-menu {
+  user-select: none;
+  --el-menu-active-color: var(--el-color-primary-dark-2);
+  --el-menu-text-color: #3a4d33;
+  --el-menu-hover-bg-color: var(--app-gradient-light);
+}
+
+/* 公共布局 */
+body {
+  margin: 0;
+  font-family: var(--el-font-family);
+  color: var(--el-text-color-primary);
+  font-size: var(--el-font-size-base);
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-content: start;
+}
+
+/* 仅占满工作区的页面分配剩余高度，提示条按实际内容占位。 */
+.workspace-content:has(> .workspace-fill) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.workspace-content > .el-alert { flex: none; }
+.workspace-content > .workspace-fill { flex: 1 0 0; min-width: 0; }
+
+.toolbar {
+  gap: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+
+.workbench--compact .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.multiline {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.panels {
+  row-gap: 16px;
+}
+
+/* 开发任务和数据库管理共享侧栏宽度、详情高度与不透明面板。 */
+.list-detail-layout {
+  position: relative;
+  padding-top: 20px;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  box-sizing: border-box;
+  min-height: 530px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.list-detail-layout > aside {
+  min-width: 0;
+  min-height: 0;
+  position: sticky;
+  top: 12px;
+}
+
+.list-detail-panel {
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-light);
+  border-radius: 12px;
+}
+
+@media (max-width: 1180px) {
+  .list-detail-layout { grid-template-columns: 230px minmax(0, 1fr); gap: 14px; }
+}
+
+.list-detail-layout--collapsed,
+.workbench--compact .list-detail-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 抽屉沿用列表标题，原生关闭按钮与搜索按钮同行。 */
+.list-detail-drawer {
+  --el-drawer-padding-primary: 0;
+  --sidebar-header-padding-right: 56px;
+}
+.list-detail-drawer .el-drawer__header {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  height: 32px;
+  margin: 0;
+  z-index: 1;
+}
+.list-detail-drawer .el-drawer__title { display: none; }
+.list-detail-drawer .sidebar-list { border: none; border-radius: 0; }

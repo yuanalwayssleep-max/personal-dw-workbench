@@ -1,10 +1,11 @@
 """精简模板及旧草稿、Checkpoint模型的兼容性。"""
 from unittest import TestCase
+from unittest.mock import patch
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from pydantic import ValidationError
-from app.agents.require_agent import output
-from app.services.requirement_templates import (
+from app.agents.requirement_analysis_agent import output
+from app.agents.requirement_analysis_agent.templates import (
     TEMPLATES, LEGACY_TEMPLATES, TEMPLATE_MAP, normalize_sections, render_document,
 )
 
@@ -37,6 +38,18 @@ class RequirementTemplateTest(TestCase):
             self.assertEqual(normalize_sections(code, merged), merged)
             self.assertEqual(normalize_sections(code, sections, strict=True), merged)
         with self.assertRaises(ValueError):normalize_sections('product_design',{'unknown':'正文'},strict=True)
+
+    def test_checkpoints_from_previous_packages_are_readable(self):
+        serializer = JsonPlusSerializer(allowed_msgpack_modules=output.CHECKPOINT_TYPES)
+        for code, model in output.OUTPUT_MODELS.items():
+            sections = {p['key']: '历史内容' for p in TEMPLATE_MAP[code]['sections']}
+            doc = model(node_code=code, sections=sections)
+            for module in ('app.agents.require_agent.output', 'app.agents.requirement.output'):
+                with self.subTest(code=code, module=module):
+                    with patch.object(model, '__module__', module), patch.object(type(doc.sections), '__module__', module):
+                        payload = serializer.dumps_typed(doc)
+                    self.assertIn(module.encode(), payload[1])
+                    self.assertEqual(serializer.loads_typed(payload), doc)
 
     def test_old_checkpoint_models_remain_readable(self):
         serializer=JsonPlusSerializer(allowed_msgpack_modules=output.CHECKPOINT_TYPES)

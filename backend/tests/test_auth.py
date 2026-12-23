@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import HTTPException
@@ -12,10 +13,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import Base, engine, get_db
 from app.main import create_app
-from app.models.auth import AuthSession, AuthUser
-from app.schemas.auth import LoginRequest, RegisterRequest
-from app.services import auth_service as service
-from bootstrap_admin import bootstrap
+from app.modules.auth.models import AuthSession, AuthUser
+from app.modules.auth.schemas import LoginRequest, RegisterRequest
+from app.modules.auth import administration, service
+from app.modules.history.models import EntityChangeLog
+from app.modules.history.service import HistoryService
+from app.modules.auth.service import bootstrap
 
 
 class AuthTest(TestCase):
@@ -29,6 +32,15 @@ class AuthTest(TestCase):
         self.connection.exec_driver_sql(f'SET LOCAL search_path TO {self.schema}')
         AuthUser.__table__.create(self.connection)
         AuthSession.__table__.create(self.connection)
+        EntityChangeLog.__table__.create(self.connection)
+        from app.modules.project.models import WorkspaceProject
+        from app.modules.company.models import Company
+        from app.core.schema import _rbac
+        from app.modules.code_repository.models import CodeRepo
+        Company.__table__.create(self.connection)
+        CodeRepo.__table__.create(self.connection)
+        WorkspaceProject.__table__.create(self.connection)
+        _rbac(self.connection)
         self.db = Session(self.connection, join_transaction_mode='create_savepoint')
         self.addCleanup(self.db.close)
         bootstrap(self.db, 'AdminPass123')
@@ -50,6 +62,69 @@ class AuthTest(TestCase):
         response = self.client.post(f"/api/v1/admin/users/{user['id']}/approve", headers=self.headers)
         self.assertEqual(response.status_code, 200)
         return user['id']
+
+    def test_grants_scope_and_revocation(self):
+        from app.modules.company.models import Company
+        from app.modules.project.models import WorkspaceProject, ProjectEnvironmentLink
+        from app.modules.environment.models import WorkspaceEnvironment
+        WorkspaceEnvironment.__table__.create(self.connection)
+        ProjectEnvironmentLink.__table__.create(self.connection)
+        self.db.add_all([Company(id=i, company_name=str(i)) for i in (1, 2)])
+        self.db.flush()
+        self.db.add_all([WorkspaceProject(id=str(i), project_name=str(i), company_id=i) for i in (1, 2)])
+        self.db.commit()
+        uid = self.approved_user()
+        path = f'/api/v1/admin/users/{uid}/access'
+        def login():
+            data = self.login().json()['data']
+            return {'Authorization': 'Bearer ' + data['access_token']}, data['user']
+
+        headers, profile = login()
+        self.assertEqual(profile['roles'], ['user'])
+        self.assertNotIn('project_ids', profile)
+        for url in ('sandbox-servers', 'docker/image/list', 'admin/users', 'development/tasks'):
+            self.assertEqual(self.client.get('/api/v1/' + url, headers=headers).status_code, 403, url)
+        self.assertEqual(self.client.get(path, headers=headers).status_code, 403)
+        self.assertNotIn('projects', self.client.get(path, headers=self.headers).json()['data'])
+        projects = '/api/v1/projects'
+        body = dict(id='personal', name='我的项目', companyName='1', created_by='0')
+        self.assertEqual(self.client.post(projects, headers=headers, json=body).status_code, 200)
+        self.assertEqual(self.db.get(WorkspaceProject, 'personal').created_by, str(uid))
+        self.assertEqual(self.client.get(projects, headers=self.headers).json()['data']['items'], [])
+        for method in ('put', 'delete'):
+            result = self.client.request(method, projects + '/personal', headers=self.headers, json=body)
+            self.assertEqual(result.status_code, 404)
+        self.assertEqual(self.client.get(projects + '/personal/history', headers=self.headers).status_code, 403)
+        self.assertEqual(self.client.get(projects + '/personal/members', headers=headers).status_code, 404)
+        self.assertEqual(self.client.put(path, headers=self.headers,
+                                         json={'roles':['developer'], 'project_ids':['1']}).status_code, 422)
+
+        def assign(role):
+            return self.client.put(path, headers=self.headers, json={'roles': [role]})
+
+        self.assertEqual(assign('super_admin').status_code, 422)
+        self.assertEqual(assign('developer').status_code, 200)
+        self.assertEqual(self.client.get('/api/v1/auth/me', headers=headers).status_code, 401)
+        headers, profile = login()
+        self.assertIn('agent.code', profile['permissions'])
+        self.assertNotIn('workbench.deploy', profile['permissions'])
+        items = self.client.get('/api/v1/projects', headers=headers).json()['data']['items']
+        self.assertEqual([row['id'] for row in items], ['personal'])
+        self.assertEqual(self.client.get('/api/v1/projects/2/history', headers=headers).status_code, 403)
+        self.assertEqual(self.client.put('/api/v1/development/tasks/1/deployment', headers=headers, json={}).status_code, 403)
+        self.assertEqual(assign('project_admin').status_code, 200)
+        headers, profile = login()
+        self.assertIn('workbench.deploy', profile['permissions'])
+        self.assertEqual(assign('system_admin').status_code, 200)
+        headers, profile = login()
+        self.assertNotIn('project_ids', profile)
+        items = self.client.get(projects, headers=headers).json()['data']['items']
+        self.assertEqual([row['id'] for row in items], ['personal'])
+        self.assertEqual(self.client.get('/api/v1/admin/users', headers=headers).status_code, 200)
+        self.assertEqual(self.client.put(path, headers=headers, json={'roles':['developer']}).status_code, 403)
+        admin = self.db.scalar(select(AuthUser.id).where(AuthUser.username == 'admin'))
+        self.assertEqual(self.client.post(f'/api/v1/admin/users/{admin}/reset-password', headers=headers,
+                                         json={'new_password':'NewPass123'}).status_code, 403)
 
     def test_registration_validation_and_unique(self):
         response = self.register(' Test_User ')
@@ -118,6 +193,28 @@ class AuthTest(TestCase):
         self.assertEqual(self.client.post(f'/api/v1/admin/users/{admin_id}/disable', headers=self.headers).status_code, 409)
         self.assertEqual(self.client.post('/api/v1/admin/users/99999/approve', headers=self.headers).status_code, 404)
 
+    def test_admin_changes_audit_and_atomic_revocation(self):
+        user_id = self.approved_user()
+        token = self.login().json()['data']['access_token']
+        admin_id = self.db.scalar(select(AuthUser.id).where(AuthUser.username == 'admin'))
+        with self.assertRaises(HTTPException) as denied:
+            administration.change_user(self.db, user_id, admin_id, 'disable')
+        self.assertEqual(denied.exception.status_code, 403)
+        with patch.object(HistoryService, 'log', side_effect=RuntimeError('audit unavailable')):
+            with self.assertRaisesRegex(RuntimeError, 'audit unavailable'):
+                administration.change_user(self.db, admin_id, user_id, 'disable')
+        self.assertFalse(self.db.in_transaction())
+        self.assertEqual(service.authenticate(self.db, token).id, user_id)
+        for action in ('disable', 'enable', 'reset-password'):
+            administration.change_user(self.db, admin_id, user_id, action, 'NewPass123')
+        records = self.db.scalars(select(EntityChangeLog).order_by(EntityChangeLog.id)).all()
+        self.assertEqual([r.action for r in records], ['approve', 'disable', 'enable', 'reset-password'])
+        for record in records:
+            self.assertEqual((record.entity_type, record.entity_key), ('auth_user', str(user_id)))
+            self.assertIn(f'管理员 {admin_id} ', record.description)
+            for value in ('NewPass123', token, self.db.get(AuthUser, user_id).password_hash):
+                self.assertNotIn(value, record.title + record.description)
+
     def test_pagination_literal_search_and_bootstrap_idempotency(self):
         for name in ('test_user', 'testxuser', 'another_user'):
             self.register(name)
@@ -135,13 +232,14 @@ class AuthTest(TestCase):
 
     def test_all_business_routes_require_auth_and_identity(self):
         from fastapi.routing import APIRoute
-        from app.routers.auth import require_user
+        from app.modules.auth.router import require_user
         business_count = 0
         for route in self.app.routes:
             if not isinstance(route, APIRoute) or not route.path.startswith('/api/v1/'):
                 continue
             if route.path.startswith(('/api/v1/auth/', '/api/v1/admin/')):
                 continue
+            self.assertIn(route.endpoint, self.app.state.resources)
             business_count += 1
             self.assertTrue(any(dep.call is require_user for dep in route.dependant.dependencies), route.path)
         self.assertGreater(business_count, 10)
@@ -157,7 +255,7 @@ class AuthTest(TestCase):
         self.assertEqual(self.client.get('/identity', headers=self.headers).json(), str(self.db.scalar(select(AuthUser.id).where(AuthUser.username == 'admin'))))
 
     def test_sql_creation_repeat_and_preserves_existing(self):
-        sql = (Path(__file__).resolve().parents[2] / 'sql/postgresql/create_auth.sql').read_text()
+        sql = (Path(__file__).resolve().parents[2] / 'sql/postgresql/schema/create_auth.sql').read_text()
         for _ in range(2):
             self.connection.exec_driver_sql(sql)
         self.assertEqual(self.db.scalar(select(func.count()).select_from(AuthUser)), 1)

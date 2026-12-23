@@ -16,6 +16,15 @@ venv/
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 *.log
 
 # Node / frontend build artifacts
@@ -30,7 +39,22 @@ build/
 
 # Coverage / test cache
 .coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 .pytest_cache/
 
 # Local AI chat history
 backend/tests/resource/session/
+backend/var/code-dev/
+backend/var/code-agent/
+backend/var/qa-attachments/
+backend/var/development-workbench/
+backend/var/jdbc/
+backend/var/dev/
+
+# PostgreSQL backups
+/backups/
+*.dump
+*.backup

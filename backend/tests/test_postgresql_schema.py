@@ -10,18 +10,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import Base, engine
-from app.models.company import Company
-from app.models.incident import IncidentCard, TraceStep
-from app.models.knowledge import MetricDefinition
-from app.models.sql_asset import SqlAsset, SqlSnapshot
-from app.schemas.company import CompanyUpsert
-from app.schemas.environment import EnvironmentCreate
-from app.schemas.project import WorkspaceProjectCreate
-from app.schemas.sql_asset import QueryRunCreate, SqlAssetCreate, SqlAssetUpdate
-from app.services.company_service import CompanyService
-from app.services.environment_service import EnvironmentService
-from app.services.project_service import ProjectService
-from app.services.sql_workspace_service import SqlWorkspaceService
+from app.modules.company.models import Company
+from app.modules.knowledge.models import MetricDefinition
+from app.modules.sql_workspace.asset_models import SqlAsset, SqlSnapshot
+from app.modules.company.schemas import CompanyUpsert
+from app.modules.environment.schemas import EnvironmentCreate
+from app.modules.project.schemas import WorkspaceProjectCreate
+from app.modules.sql_workspace.asset_schemas import QueryRunCreate, SqlAssetCreate, SqlAssetUpdate
+from app.modules.company.service import CompanyService
+from app.modules.environment.service import EnvironmentService
+from app.modules.project.service import ProjectService
+from app.modules.sql_workspace.service import SqlWorkspaceService
 
 
 class PostgresSchemaTest(TestCase):
@@ -76,10 +75,9 @@ class PostgresSchemaTest(TestCase):
                 self.db.flush()
             self.assertEqual(conflict.exception.orig.diag.constraint_name, "uq_company_metric_code")
 
-    def test_versions_runs_and_trace_numbers(self):
+    def test_versions_and_runs(self):
         asset = SqlAsset(environment_id=self.env.id, title="检查", sql_type="debug", content="SELECT 1", dialect="sql")
-        incident = IncidentCard(environment_id=self.env.id, title="异常", incident_type="quality")
-        self.db.add_all([asset, incident])
+        self.db.add(asset)
         self.db.flush()
         service = SqlWorkspaceService()
         for number in (1, 2):
@@ -89,16 +87,10 @@ class PostgresSchemaTest(TestCase):
             QueryRunCreate(environment_id=self.env.id, sql_asset_id=asset.id, run_mode="manual", run_status="ok"),
         )
         self.assertEqual(len(service.list_query_runs(self.db, asset.id)), 1)
-        self.db.add(TraceStep(incident_id=incident.id, step_no=1, action_type="sql", action_desc="检查"))
-        self.db.flush()
-        for duplicate, constraint in [
-            (SqlSnapshot(sql_asset_id=asset.id, version_no=1, content="SELECT 2"), "uq_sql_snapshot_version"),
-            (TraceStep(incident_id=incident.id, step_no=1, action_type="sql", action_desc="重复"), "uq_trace_step_number"),
-        ]:
-            with self.assertRaises(IntegrityError) as conflict, self.db.begin_nested():
-                self.db.add(duplicate)
-                self.db.flush()
-            self.assertEqual(conflict.exception.orig.diag.constraint_name, constraint)
+        with self.assertRaises(IntegrityError) as conflict, self.db.begin_nested():
+            self.db.add(SqlSnapshot(sql_asset_id=asset.id, version_no=1, content="SELECT 2"))
+            self.db.flush()
+        self.assertEqual(conflict.exception.orig.diag.constraint_name, "uq_sql_snapshot_version")
 
     def test_sql_management_round_trip(self):
         service = SqlWorkspaceService()
