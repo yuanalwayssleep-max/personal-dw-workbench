@@ -1,0 +1,104 @@
+﻿序号,模块,功能,方法,旧地址（已下线）,v1 地址,前端状态,模块封装文件,清理前后端路由文件,处理函数,v1 结果
+1,容器管理,环境选项,GET,/api/env/container/environments,/api/v1/env/container/environments,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,environments,保留
+2,容器管理,镜像选项,GET,/api/env/container/images,/api/v1/env/container/images,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,images,保留
+3,容器管理,容器列表,GET,/api/env/container/list,/api/v1/env/container/list,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,containers,保留
+4,容器管理,直接创建容器,POST,/api/env/container/create,/api/v1/env/container/create,未见前端调用,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,create,已移除
+5,容器管理,容器模版列表,GET,/api/env/container/templates,/api/v1/env/container/templates,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,templates,保留
+6,容器管理,创建容器模版,POST,/api/env/container/templates,/api/v1/env/container/templates,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,save_template,保留
+7,容器管理,按模版创建实例,POST,/api/env/container/instances,/api/v1/env/container/instances,页面用 v1,frontend/src/modules/environment/api/envContainers.ts,backend/app/modules/container/router.py,create_instance,保留
+8,沙箱管理,服务器选项,GET,/api/sandbox/servers,/api/v1/sandbox/servers,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,servers,保留
+9,沙箱管理,镜像选项,GET,/api/sandbox/images,/api/v1/sandbox/images,未见前端调用,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,images,已移除
+10,沙箱管理,容器模版选项,GET,/api/sandbox/containers,/api/v1/sandbox/containers,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,containers,保留
+11,沙箱管理,沙箱模版列表,GET,/api/sandbox/templates,/api/v1/sandbox/templates,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,templates,保留
+12,沙箱管理,创建模版,POST,/api/sandbox/templates,/api/v1/sandbox/templates,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,create_template,保留
+13,沙箱管理,修改模版名称,PUT,/api/sandbox/templates/{templateId}/name,/api/v1/sandbox/templates/{templateId}/name,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,rename_template,保留
+14,沙箱管理,删除模版,DELETE,/api/sandbox/templates/{templateId},/api/v1/sandbox/templates/{templateId},页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,remove_template,保留
+15,沙箱管理,创建实例,POST,/api/sandbox/instances,/api/v1/sandbox/instances,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,create_instance,保留
+16,沙箱管理,实例列表,GET,/api/sandbox/instances,/api/v1/sandbox/instances,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,instances,保留
+17,沙箱管理,实例选项,GET,/api/sandbox/instances/options,/api/v1/sandbox/instances/options,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,instance_options,保留
+18,沙箱管理,实例镜像明细,GET,/api/sandbox/instances/{instanceId}/images,/api/v1/sandbox/instances/{instanceId}/images,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,instance_images,保留
+19,沙箱管理,停止实例,POST,/api/sandbox/instances/{instanceId}/stop,/api/v1/sandbox/instances/{instanceId}/stop,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,stop_instance,保留
+20,沙箱管理,重启实例,POST,/api/sandbox/instances/{instanceId}/restart,/api/v1/sandbox/instances/{instanceId}/restart,页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,restart_instance,保留
+21,沙箱管理,销毁实例,DELETE,/api/sandbox/instances/{instanceId},/api/v1/sandbox/instances/{instanceId},页面用 v1,frontend/src/modules/environment/api/sandboxInstances.ts,backend/app/modules/sandbox/instance_router.py,remove_instance,保留
+22,镜像管理,预设镜像,GET,/api/env/docker-image/presets,/api/v1/env/docker-image/presets,页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,presets,保留
+23,镜像管理,提交拉取,POST,/api/env/docker-image/pull,/api/v1/env/docker-image/pull,页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,pull,保留
+24,镜像管理,拉取任务列表,GET,/api/env/docker-image/pull-tasks,/api/v1/env/docker-image/pull-tasks,页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,pull_tasks,保留
+25,镜像管理,拉取任务详情,GET,/api/env/docker-image/pull-tasks/{taskId},/api/v1/env/docker-image/pull-tasks/{taskId},页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,pull_detail,保留
+26,镜像管理,镜像列表,GET,/api/docker/image/list,/api/v1/docker/image/list,页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,list_images,保留
+27,镜像管理,镜像层详情,GET,/api/docker/image/layer-detail,/api/v1/docker/image/layer-detail,页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,layer_detail,保留
+28,镜像管理,删除镜像,DELETE,/api/docker/image/{id},/api/v1/docker/image/{id},页面用 v1,frontend/src/modules/environment/api/dockerImages.ts,backend/app/modules/image/router.py,delete_image,保留
+29,数据库管理,连接列表,GET,/api/env/{envId}/db-connections,/api/v1/env/{envId}/db-connections,页面用 v1,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,list_connections,保留
+30,数据库管理,新建连接,POST,/api/env/{envId}/db-connections,/api/v1/env/{envId}/db-connections,页面用 v1,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,create_connection,保留
+31,数据库管理,测试连接,POST,/api/env/{envId}/db-connections/test,/api/v1/env/{envId}/db-connections/test,页面用 v1,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,test_connection,保留
+32,数据库管理,连接详情,GET,/api/env/{envId}/db-connections/{id},/api/v1/env/{envId}/db-connections/{id},未见前端调用,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,connection_detail,已移除
+33,数据库管理,编辑连接,PUT,/api/env/{envId}/db-connections/{id},/api/v1/env/{envId}/db-connections/{id},页面用 v1,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,update_connection,保留
+34,数据库管理,删除连接,DELETE,/api/env/{envId}/db-connections/{id},/api/v1/env/{envId}/db-connections/{id},页面用 v1,frontend/src/modules/environment/api/databaseConnections.ts,backend/app/modules/environment/database_router.py,delete_connection,保留
+35,提示词管理,提示词列表,GET,/api/setting/prompt/list,/api/v1/setting/prompt/list,页面用 v1,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,list_prompts,保留
+36,提示词管理,分类选项,GET,/api/setting/prompt/category,/api/v1/setting/prompt/category,页面用 v1,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,category_options,保留
+37,提示词管理,创建提示词,POST,/api/setting/prompt,/api/v1/setting/prompt,页面用 v1,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,create_prompt,保留
+38,提示词管理,创建提示词（尾斜杠）,POST,/api/setting/prompt/,/api/v1/setting/prompt/,未见前端调用,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,create_prompt,已移除
+39,提示词管理,修改提示词,PUT,/api/setting/prompt/{id},/api/v1/setting/prompt/{id},页面用 v1,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,update_prompt,保留
+40,提示词管理,删除提示词,DELETE,/api/setting/prompt/{id},/api/v1/setting/prompt/{id},页面用 v1,frontend/src/modules/system/api/prompt.ts,backend/app/modules/prompt/router.py,delete_prompt,保留
+41,开发工作台,任务列表,GET,/api/development/tasks,/api/v1/development/tasks,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,list_tasks,保留
+42,开发工作台,新建任务,POST,/api/development/tasks,/api/v1/development/tasks,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,create_task,保留
+43,开发工作台,任务详情,GET,/api/development/tasks/{task_id},/api/v1/development/tasks/{task_id},页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,get_task,保留
+44,开发工作台,修改沙箱模版,PUT,/api/development/tasks/{task_id}/dev-server,/api/v1/development/tasks/{task_id}/dev-server,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,change_server,保留
+45,开发工作台,下载阶段文档,GET,/api/development/tasks/{task_id}/analysis/{step}/documents/{number},/api/v1/development/tasks/{task_id}/analysis/{step}/documents/{number},仅有 v1 封装,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,download_document,保留
+46,开发工作台,执行阶段,POST,/api/development/tasks/{task_id}/run,/api/v1/development/tasks/{task_id}/run,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,run_stage,保留
+47,开发工作台,配置发布,PUT,/api/development/tasks/{task_id}/deployment,/api/v1/development/tasks/{task_id}/deployment,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,configure_deployment,保留
+48,开发工作台,配置提示词,PUT,/api/development/tasks/{task_id}/prompts,/api/v1/development/tasks/{task_id}/prompts,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,configure_prompts,保留
+49,开发工作台,取消执行,POST,/api/development/tasks/{task_id}/cancel,/api/v1/development/tasks/{task_id}/cancel,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,cancel_task,保留
+50,开发工作台,执行状态,GET,/api/development/tasks/{task_id}/status,/api/v1/development/tasks/{task_id}/status,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,execution_status,保留
+51,开发工作台,增量事件,GET,/api/development/tasks/{task_id}/events,/api/v1/development/tasks/{task_id}/events,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,execution_events,保留
+52,开发工作台,SSE事件流,GET,/api/development/tasks/{task_id}/events/stream,/api/v1/development/tasks/{task_id}/events/stream,页面用 v1,frontend/src/modules/development/api/development.ts,backend/app/modules/workbench/router.py,stream_execution_events,保留
+53,历史开发子阶段,历史阶段列表,GET,/api/dev-sub-stage/list,/api/v1/dev-sub-stage/list,未见前端调用,,backend/app/modules/workbench/sub_stage_router.py,list_stages,已移除
+54,历史开发子阶段,历史阶段文档,GET,/api/dev-sub-stage/document,/api/v1/dev-sub-stage/document,未见前端调用,,backend/app/modules/workbench/sub_stage_router.py,document,已移除
+55,历史开发子阶段,提交旧阶段,POST,/api/dev-sub-stage/submit,/api/v1/dev-sub-stage/submit,已返回 410,,backend/app/modules/workbench/sub_stage_router.py,retired,已移除
+56,历史开发子阶段,生成旧阶段,POST,/api/dev-sub-stage/generate,/api/v1/dev-sub-stage/generate,已返回 410,,backend/app/modules/workbench/sub_stage_router.py,retired,已移除
+57,代码开发子流程,触发执行,POST,/api/dev-flow/task/trigger,/api/v1/dev-flow/task/trigger,页面用 v1,frontend/src/modules/development/api/developmentSubStages.ts,backend/app/modules/workbench/flow_router.py,trigger,保留
+58,代码开发子流程,最近结果,GET,/api/dev-flow/task/latest,/api/v1/dev-flow/task/latest,页面用 v1,frontend/src/modules/development/api/developmentSubStages.ts,backend/app/modules/workbench/flow_router.py,latest,保留
+59,代码开发子流程,状态,GET,/api/dev-flow/task/status,/api/v1/dev-flow/task/status,页面用 v1,frontend/src/modules/development/api/developmentSubStages.ts,backend/app/modules/workbench/flow_router.py,status,保留
+60,代码开发子流程,增量日志,GET,/api/dev-flow/task/log,/api/v1/dev-flow/task/log,页面用 v1,frontend/src/modules/development/api/developmentSubStages.ts,backend/app/modules/workbench/flow_router.py,log,保留
+61,代码开发子流程,代码差异,GET,/api/dev-flow/task/diff,/api/v1/dev-flow/task/diff,页面用 v1,frontend/src/modules/development/api/developmentSubStages.ts,backend/app/modules/workbench/flow_router.py,diff,保留
+62,任务工作区,会话列表,GET,/api/requirement/{requirementId}/messages,/api/v1/requirement/{requirementId}/messages,页面用 v1,frontend/src/modules/development/api/developmentWorkspace.ts,backend/app/modules/workbench/workspace_router.py,list_messages,保留
+63,任务工作区,发送消息,POST,/api/requirement/{requirementId}/messages,/api/v1/requirement/{requirementId}/messages,页面用 v1,frontend/src/modules/development/api/developmentWorkspace.ts,backend/app/modules/workbench/workspace_router.py,send_message,保留
+64,任务工作区,文件列表,GET,/api/requirement/{requirementId}/files,/api/v1/requirement/{requirementId}/files,组件已删除,,backend/app/modules/workbench/workspace_router.py,list_files,已移除
+65,任务工作区,下载文件,GET,/api/requirement/{requirementId}/files/{fileId}/download,/api/v1/requirement/{requirementId}/files/{fileId}/download,组件已删除,,backend/app/modules/workbench/workspace_router.py,download_file,已移除
+66,任务工作区,流程树,GET,/api/requirement/{requirementId}/flow-nodes,/api/v1/requirement/{requirementId}/flow-nodes,页面用 v1,frontend/src/modules/development/api/developmentWorkspace.ts,backend/app/modules/workbench/workspace_router.py,flow_nodes,保留
+67,任务工作区,重跑节点,POST,/api/requirement/{requirementId}/flow-nodes/{nodeId}/reexecute,/api/v1/requirement/{requirementId}/flow-nodes/{nodeId}/reexecute,页面用 v1,frontend/src/modules/development/api/developmentWorkspace.ts,backend/app/modules/workbench/workspace_router.py,reexecute,保留
+68,Agent 任务,创建或续跑,POST,/api/agent/tasks,/api/v1/agent/tasks,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,create_task,保留
+69,Agent 任务,任务列表,GET,/api/agent/tasks,/api/v1/agent/tasks,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,list_tasks,保留
+70,Agent 任务,任务详情,GET,/api/agent/tasks/{task_id},/api/v1/agent/tasks/{task_id},页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,get_task,保留
+71,Agent 任务,取消执行,POST,/api/agent/tasks/{task_id}/cancel,/api/v1/agent/tasks/{task_id}/cancel,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,cancel_task,保留
+72,Agent 任务,释放工作区,POST,/api/agent/tasks/{task_id}/release,/api/v1/agent/tasks/{task_id}/release,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,release_task,保留
+73,Agent 任务,单文件差异,GET,/api/agent/tasks/{task_id}/runs/{run_id}/files/{file_id}/diff,/api/v1/agent/tasks/{task_id}/runs/{run_id}/files/{file_id}/diff,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,file_diff,保留
+74,Agent 任务,本轮日志,GET,/api/agent/tasks/{task_id}/runs/{run_id}/logs,/api/v1/agent/tasks/{task_id}/runs/{run_id}/logs,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,execution_log,保留
+75,Agent 任务,下载补丁,GET,/api/agent/tasks/{task_id}/runs/{run_id}/patch,/api/v1/agent/tasks/{task_id}/runs/{run_id}/patch,页面用 v1,frontend/src/modules/code-dev/api/agentTasks.ts,backend/app/modules/agent_tasks/router.py,download_patch,保留
+76,任务调度,任务列表,GET,/api/task-config/list,/api/v1/task-config/list,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,task_list,保留
+77,任务调度,启用任务选项,GET,/api/task-config/enabled-options,/api/v1/task-config/enabled-options,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,enabled_options,保留
+78,任务调度,创建任务,POST,/api/task-config/create,/api/v1/task-config/create,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,create_task,保留
+79,任务调度,编辑任务,PUT,/api/task-config/update,/api/v1/task-config/update,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,edit_task,保留
+80,任务调度,任务详情,GET,/api/task-config/{task_id},/api/v1/task-config/{task_id},页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,task_detail,保留
+81,任务调度,变更任务状态,PUT,/api/task-config/{task_id}/status,/api/v1/task-config/{task_id}/status,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,task_status,保留
+82,任务调度,删除任务,DELETE,/api/task-config/{task_id},/api/v1/task-config/{task_id},页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,delete_task,保留
+83,任务调度,定时任务列表,GET,/api/cron-job/list,/api/v1/cron-job/list,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,job_list,保留
+84,任务调度,创建定时任务,POST,/api/cron-job/create,/api/v1/cron-job/create,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,create_job,保留
+85,任务调度,编辑定时任务,PUT,/api/cron-job/update,/api/v1/cron-job/update,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,edit_job,保留
+86,任务调度,定时任务详情,GET,/api/cron-job/{job_id},/api/v1/cron-job/{job_id},页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,job_detail,保留
+87,任务调度,变更定时任务状态,PUT,/api/cron-job/{job_id}/status,/api/v1/cron-job/{job_id}/status,页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,job_status,保留
+88,任务调度,删除定时任务,DELETE,/api/cron-job/{job_id},/api/v1/cron-job/{job_id},页面用 v1,frontend/src/modules/scheduling/api/scheduledTask.ts,backend/app/modules/scheduling/router.py,delete_job,保留
+89,服务器管理,SSH连接测试,POST,/api/server/sshTest,/api/v1/server/sshTest,页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,ssh_test,保留
+90,服务器管理,服务器列表,GET,/api/sandbox-servers,/api/v1/sandbox-servers,页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,list_servers,保留
+91,服务器管理,服务器选项,GET,/api/sandbox-servers/options,/api/v1/sandbox-servers/options,仅有 v1 封装,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,server_options,保留
+92,服务器管理,服务器详情,GET,/api/sandbox-servers/{record_id},/api/v1/sandbox-servers/{record_id},未见前端调用,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,server_detail,已移除
+93,服务器管理,查看凭据,POST,/api/sandbox-servers/{record_id}/credential/reveal,/api/v1/sandbox-servers/{record_id}/credential/reveal,页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,reveal_server_credential,保留
+94,服务器管理,新增服务器,POST,/api/sandbox-servers,/api/v1/sandbox-servers,页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,create_server,保留
+95,服务器管理,编辑服务器,PUT,/api/sandbox-servers/{record_id},/api/v1/sandbox-servers/{record_id},页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,update_server,保留
+96,服务器管理,切换状态,PATCH,/api/sandbox-servers/{record_id}/status,/api/v1/sandbox-servers/{record_id}/status,页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,server_status,保留
+97,服务器管理,删除服务器,DELETE,/api/sandbox-servers/{record_id},/api/v1/sandbox-servers/{record_id},页面用 v1,frontend/src/modules/environment/api/sandbox.ts,backend/app/modules/sandbox/router.py,delete_server,保留
+98,项目管理,项目列表,GET,/api/projects,/api/v1/projects,页面用 v1,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,list_projects,保留
+99,项目管理,创建项目,POST,/api/projects,/api/v1/projects,页面用 v1,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,create_project,保留
+100,项目管理,变更历史,GET,/api/projects/{project_id}/history,/api/v1/projects/{project_id}/history,页面用 v1,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,list_project_history,保留
+101,项目管理,项目详情,GET,/api/projects/{project_id},/api/v1/projects/{project_id},未见前端调用,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,get_project,已移除
+102,项目管理,编辑项目,PUT,/api/projects/{project_id},/api/v1/projects/{project_id},页面用 v1,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,update_project,保留
+103,项目管理,删除项目,DELETE,/api/projects/{project_id},/api/v1/projects/{project_id},页面用 v1,frontend/src/app/api/settings.ts,backend/app/modules/project/router.py,delete_project,保留

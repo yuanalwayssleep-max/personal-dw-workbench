@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "workbench-agent-sdk"
+version = "0.1.2"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.7,<2", "langchain-core>=1.9.5,<2", "langgraph>=1.3.5,<2",
+    "langgraph-checkpoint>=4.4.1,<5", "langchain-openai>=1.8.11,<2",
+    "openai>=3.66,<4", "httpx>=0.29,<1", "httpx2>=2.18.1,<3",
+    "pydantic>=2.14.4,<3", "typing-extensions>=4.16,<5",
+]
+
+[dependency-groups]
+backend = [
+    "fastapi==0.115.12",
+    "uvicorn[standard]==0.34.2",
+    "sqlalchemy==2.0.40",
+    "psycopg2-binary==2.9.12",
+    "pydantic-settings==2.9.1",
+    "psycopg[binary,pool]==3.3.10",
+    "langgraph-checkpoint-postgres==3.3.0",
+    "cryptography==46.0.3",
+    "PyYAML>=6.0.2,<7",
+    "asyncssh==2.23.1",
+    "PyMySQL==1.1.2",
+    "PyHive==0.7.0",
+    "thrift==0.25.0",
+    "thrift-sasl==0.4.3",
+    "python-multipart==0.0.34",
+    "Pillow==13.0.0",
+    "pypdf==7.4.2",
+    "defusedxml==0.7.1",
+    "openpyxl==3.1.5",
+    "zstandard==0.26.0",
+]
+
+[tool.uv]
+default-groups = ["backend"]
+
+[tool.hatch.build]
+exclude = ["**/__pycache__", "**/*.pyc", "**/.DS_Store", "**/.env*"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["app/agents", "app/agent_engine"]
+
+[tool.hatch.build.targets.wheel]
+only-include = ["app/agents", "app/agent_engine"]
+
+[tool.hatch.build.targets.wheel.sources]
+"app" = "agent_sdk"
